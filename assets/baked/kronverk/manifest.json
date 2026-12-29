@@ -1,0 +1,946 @@
+{
+  "format": 1,
+  "scheme": 2,
+  "area": "kronverk",
+  "revision": "97cdba1e5956307aaeb7",
+  "closure": {
+    "files": 691,
+    "bytes": 26919671
+  },
+  "files": {
+    "field-qP": "field-qP.97cdba1e5956307aaeb7.bin.gz",
+    "field-qH": "field-qH.97cdba1e5956307aaeb7.bin.gz",
+    "field-qT": "field-qT.97cdba1e5956307aaeb7.bin.gz",
+    "field-claim": "field-claim.97cdba1e5956307aaeb7.bin.gz",
+    "field-dtex": "field-dtex.97cdba1e5956307aaeb7.bin.gz",
+    "field-clsB": "field-clsB.97cdba1e5956307aaeb7.bin.gz",
+    "field": "field.97cdba1e5956307aaeb7.bin.gz",
+    "street-textures": "street-textures.97cdba1e5956307aaeb7.bin.gz",
+    "street-kerbs": "street-kerbs.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--5_-9": "street-surfaces--5_-9.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--5_-8": "street-surfaces--5_-8.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--6_-8": "street-surfaces--6_-8.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--4_-8": "street-surfaces--4_-8.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--4_-9": "street-surfaces--4_-9.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--5_-7": "street-surfaces--5_-7.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--4_-7": "street-surfaces--4_-7.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--7_-8": "street-surfaces--7_-8.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--7_-7": "street-surfaces--7_-7.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--6_-7": "street-surfaces--6_-7.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--3_-7": "street-surfaces--3_-7.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--11_-7": "street-surfaces--11_-7.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--10_-7": "street-surfaces--10_-7.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--5_-6": "street-surfaces--5_-6.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--4_-6": "street-surfaces--4_-6.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--7_-6": "street-surfaces--7_-6.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--6_-6": "street-surfaces--6_-6.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--9_-7": "street-surfaces--9_-7.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--9_-6": "street-surfaces--9_-6.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--8_-7": "street-surfaces--8_-7.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--8_-6": "street-surfaces--8_-6.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--3_-6": "street-surfaces--3_-6.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--10_-6": "street-surfaces--10_-6.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--5_-5": "street-surfaces--5_-5.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--9_-5": "street-surfaces--9_-5.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--4_-5": "street-surfaces--4_-5.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--3_-5": "street-surfaces--3_-5.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--6_-5": "street-surfaces--6_-5.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--7_-5": "street-surfaces--7_-5.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--8_-5": "street-surfaces--8_-5.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--11_-5": "street-surfaces--11_-5.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--11_-6": "street-surfaces--11_-6.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--6_-4": "street-surfaces--6_-4.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--7_-4": "street-surfaces--7_-4.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--10_-5": "street-surfaces--10_-5.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--4_-4": "street-surfaces--4_-4.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--3_-4": "street-surfaces--3_-4.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--2_-5": "street-surfaces--2_-5.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--2_-4": "street-surfaces--2_-4.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--5_-4": "street-surfaces--5_-4.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--8_-4": "street-surfaces--8_-4.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--4_-3": "street-surfaces--4_-3.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--5_-3": "street-surfaces--5_-3.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--7_-3": "street-surfaces--7_-3.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--6_-3": "street-surfaces--6_-3.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--8_-3": "street-surfaces--8_-3.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--2_-3": "street-surfaces--2_-3.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--3_-3": "street-surfaces--3_-3.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--3_-2": "street-surfaces--3_-2.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--4_-2": "street-surfaces--4_-2.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--5_-2": "street-surfaces--5_-2.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--6_-9": "street-surfaces--6_-9.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--3_-8": "street-surfaces--3_-8.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--9_-4": "street-surfaces--9_-4.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces--12_-7": "street-surfaces--12_-7.97cdba1e5956307aaeb7.bin.gz",
+    "street-surfaces": "street-surfaces.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--5_-5": "city-base--5_-5.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--5_-6": "city-base--5_-6.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--6_-6": "city-base--6_-6.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--5_-7": "city-base--5_-7.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--6_-7": "city-base--6_-7.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--5_-8": "city-base--5_-8.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--5_-9": "city-base--5_-9.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--5_-4": "city-base--5_-4.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--6_-4": "city-base--6_-4.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--6_-5": "city-base--6_-5.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--6_-8": "city-base--6_-8.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--6_-3": "city-base--6_-3.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--7_-6": "city-base--7_-6.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--7_-5": "city-base--7_-5.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--7_-7": "city-base--7_-7.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--7_-8": "city-base--7_-8.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--7_-3": "city-base--7_-3.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--7_-4": "city-base--7_-4.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--8_-5": "city-base--8_-5.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--8_-6": "city-base--8_-6.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--8_-7": "city-base--8_-7.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--9_-5": "city-base--9_-5.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--8_-4": "city-base--8_-4.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--9_-6": "city-base--9_-6.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--10_-6": "city-base--10_-6.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--10_-7": "city-base--10_-7.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--11_-7": "city-base--11_-7.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--2_-4": "city-base--2_-4.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--3_-4": "city-base--3_-4.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--3_-5": "city-base--3_-5.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--3_-6": "city-base--3_-6.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--4_-5": "city-base--4_-5.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--4_-6": "city-base--4_-6.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--4_-7": "city-base--4_-7.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--4_-8": "city-base--4_-8.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--4_-4": "city-base--4_-4.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--4_-3": "city-base--4_-3.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--5_-3": "city-base--5_-3.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--3_-7": "city-base--3_-7.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--6_-9": "city-base--6_-9.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--3_-8": "city-base--3_-8.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--10_-5": "city-base--10_-5.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--2_-5": "city-base--2_-5.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--9_-4": "city-base--9_-4.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--8_-3": "city-base--8_-3.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--2_-3": "city-base--2_-3.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--3_-3": "city-base--3_-3.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--6_-2": "city-base--6_-2.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--3_-2": "city-base--3_-2.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--4_-2": "city-base--4_-2.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--5_-1": "city-base--5_-1.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--4_-1": "city-base--4_-1.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--1_-3": "city-base--1_-3.97cdba1e5956307aaeb7.bin.gz",
+    "city-base-0_-3": "city-base-0_-3.97cdba1e5956307aaeb7.bin.gz",
+    "city-base-0_-4": "city-base-0_-4.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--1_-4": "city-base--1_-4.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--2_-2": "city-base--2_-2.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--7_-1": "city-base--7_-1.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--6_0": "city-base--6_0.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--6_-1": "city-base--6_-1.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--1_-5": "city-base--1_-5.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--5_-2": "city-base--5_-2.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--2_-6": "city-base--2_-6.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--1_-6": "city-base--1_-6.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--2_-7": "city-base--2_-7.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--1_-7": "city-base--1_-7.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--8_-8": "city-base--8_-8.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--8_-9": "city-base--8_-9.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--7_-9": "city-base--7_-9.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--9_-8": "city-base--9_-8.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--10_-8": "city-base--10_-8.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--9_-9": "city-base--9_-9.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--10_-9": "city-base--10_-9.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--12_-8": "city-base--12_-8.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--11_-8": "city-base--11_-8.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--11_-9": "city-base--11_-9.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--12_-9": "city-base--12_-9.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--12_-7": "city-base--12_-7.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--8_-10": "city-base--8_-10.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--5_-10": "city-base--5_-10.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--4_-10": "city-base--4_-10.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--4_-9": "city-base--4_-9.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--3_-9": "city-base--3_-9.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--2_-8": "city-base--2_-8.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--11_-6": "city-base--11_-6.97cdba1e5956307aaeb7.bin.gz",
+    "city-base--11_-5": "city-base--11_-5.97cdba1e5956307aaeb7.bin.gz",
+    "city-base": "city-base.97cdba1e5956307aaeb7.bin.gz",
+    "nav-medium": "nav-medium.97cdba1e5956307aaeb7.bin.gz",
+    "roof": "roof.97cdba1e5956307aaeb7.bin.gz",
+    "nav-low": "nav-low.97cdba1e5956307aaeb7.bin.gz"
+  },
+  "sizes": {
+    "field-qP": {
+      "raw": 27993696,
+      "gzip": 1369525
+    },
+    "field-qH": {
+      "raw": 27993696,
+      "gzip": 953261
+    },
+    "field-qT": {
+      "raw": 27993696,
+      "gzip": 992189
+    },
+    "field-claim": {
+      "raw": 27993696,
+      "gzip": 41266
+    },
+    "field-dtex": {
+      "raw": 111974496,
+      "gzip": 13505367
+    },
+    "field-clsB": {
+      "raw": 111974496,
+      "gzip": 777643
+    },
+    "field": {
+      "raw": 262592,
+      "gzip": 247865
+    },
+    "street-textures": {
+      "raw": 319671,
+      "gzip": 306947
+    },
+    "street-kerbs": {
+      "raw": 155036,
+      "gzip": 34714
+    },
+    "street-surfaces--5_-9": {
+      "raw": 607848,
+      "gzip": 143646
+    },
+    "street-surfaces--5_-8": {
+      "raw": 941392,
+      "gzip": 233397
+    },
+    "street-surfaces--6_-8": {
+      "raw": 722688,
+      "gzip": 182615
+    },
+    "street-surfaces--4_-8": {
+      "raw": 767016,
+      "gzip": 195111
+    },
+    "street-surfaces--4_-9": {
+      "raw": 53456,
+      "gzip": 12146
+    },
+    "street-surfaces--5_-7": {
+      "raw": 1496328,
+      "gzip": 385977
+    },
+    "street-surfaces--4_-7": {
+      "raw": 2219984,
+      "gzip": 564916
+    },
+    "street-surfaces--7_-8": {
+      "raw": 146504,
+      "gzip": 37791
+    },
+    "street-surfaces--7_-7": {
+      "raw": 781536,
+      "gzip": 187417
+    },
+    "street-surfaces--6_-7": {
+      "raw": 748040,
+      "gzip": 189466
+    },
+    "street-surfaces--3_-7": {
+      "raw": 112360,
+      "gzip": 28671
+    },
+    "street-surfaces--11_-7": {
+      "raw": 371864,
+      "gzip": 84427
+    },
+    "street-surfaces--10_-7": {
+      "raw": 397144,
+      "gzip": 100122
+    },
+    "street-surfaces--5_-6": {
+      "raw": 2454328,
+      "gzip": 633393
+    },
+    "street-surfaces--4_-6": {
+      "raw": 1834048,
+      "gzip": 477484
+    },
+    "street-surfaces--7_-6": {
+      "raw": 1533912,
+      "gzip": 388619
+    },
+    "street-surfaces--6_-6": {
+      "raw": 1776152,
+      "gzip": 459578
+    },
+    "street-surfaces--9_-7": {
+      "raw": 303840,
+      "gzip": 77253
+    },
+    "street-surfaces--9_-6": {
+      "raw": 606944,
+      "gzip": 161635
+    },
+    "street-surfaces--8_-7": {
+      "raw": 100152,
+      "gzip": 25870
+    },
+    "street-surfaces--8_-6": {
+      "raw": 224008,
+      "gzip": 65794
+    },
+    "street-surfaces--3_-6": {
+      "raw": 1161320,
+      "gzip": 281570
+    },
+    "street-surfaces--10_-6": {
+      "raw": 114688,
+      "gzip": 37871
+    },
+    "street-surfaces--5_-5": {
+      "raw": 2514048,
+      "gzip": 652112
+    },
+    "street-surfaces--9_-5": {
+      "raw": 483920,
+      "gzip": 118566
+    },
+    "street-surfaces--4_-5": {
+      "raw": 2152096,
+      "gzip": 566651
+    },
+    "street-surfaces--3_-5": {
+      "raw": 1831088,
+      "gzip": 482685
+    },
+    "street-surfaces--6_-5": {
+      "raw": 1740464,
+      "gzip": 448772
+    },
+    "street-surfaces--7_-5": {
+      "raw": 1251984,
+      "gzip": 318342
+    },
+    "street-surfaces--8_-5": {
+      "raw": 772744,
+      "gzip": 196876
+    },
+    "street-surfaces--11_-5": {
+      "raw": 70700,
+      "gzip": 17389
+    },
+    "street-surfaces--11_-6": {
+      "raw": 79008,
+      "gzip": 21664
+    },
+    "street-surfaces--6_-4": {
+      "raw": 1422936,
+      "gzip": 357062
+    },
+    "street-surfaces--7_-4": {
+      "raw": 320944,
+      "gzip": 86636
+    },
+    "street-surfaces--10_-5": {
+      "raw": 47488,
+      "gzip": 10155
+    },
+    "street-surfaces--4_-4": {
+      "raw": 962976,
+      "gzip": 246844
+    },
+    "street-surfaces--3_-4": {
+      "raw": 1217328,
+      "gzip": 301891
+    },
+    "street-surfaces--2_-5": {
+      "raw": 89740,
+      "gzip": 22685
+    },
+    "street-surfaces--2_-4": {
+      "raw": 489720,
+      "gzip": 123422
+    },
+    "street-surfaces--5_-4": {
+      "raw": 2114664,
+      "gzip": 560554
+    },
+    "street-surfaces--8_-4": {
+      "raw": 786824,
+      "gzip": 190016
+    },
+    "street-surfaces--4_-3": {
+      "raw": 235168,
+      "gzip": 58421
+    },
+    "street-surfaces--5_-3": {
+      "raw": 1060296,
+      "gzip": 262481
+    },
+    "street-surfaces--7_-3": {
+      "raw": 512944,
+      "gzip": 128713
+    },
+    "street-surfaces--6_-3": {
+      "raw": 989344,
+      "gzip": 252350
+    },
+    "street-surfaces--8_-3": {
+      "raw": 34020,
+      "gzip": 8377
+    },
+    "street-surfaces--2_-3": {
+      "raw": 542584,
+      "gzip": 135920
+    },
+    "street-surfaces--3_-3": {
+      "raw": 199752,
+      "gzip": 53904
+    },
+    "street-surfaces--3_-2": {
+      "raw": 86320,
+      "gzip": 22013
+    },
+    "street-surfaces--4_-2": {
+      "raw": 159016,
+      "gzip": 38166
+    },
+    "street-surfaces--5_-2": {
+      "raw": 41520,
+      "gzip": 10152
+    },
+    "street-surfaces--6_-9": {
+      "raw": 5088,
+      "gzip": 2199
+    },
+    "street-surfaces--3_-8": {
+      "raw": 1712,
+      "gzip": 780
+    },
+    "street-surfaces--9_-4": {
+      "raw": 1968,
+      "gzip": 925
+    },
+    "street-surfaces--12_-7": {
+      "raw": 1720,
+      "gzip": 714
+    },
+    "street-surfaces": {
+      "raw": 6782069,
+      "gzip": 1699793
+    },
+    "city-base--5_-5": {
+      "raw": 12821568,
+      "gzip": 1741948
+    },
+    "city-base--5_-6": {
+      "raw": 10206696,
+      "gzip": 1430174
+    },
+    "city-base--6_-6": {
+      "raw": 7824656,
+      "gzip": 1091341
+    },
+    "city-base--5_-7": {
+      "raw": 6438288,
+      "gzip": 862954
+    },
+    "city-base--6_-7": {
+      "raw": 2783952,
+      "gzip": 341408
+    },
+    "city-base--5_-8": {
+      "raw": 2516584,
+      "gzip": 344957
+    },
+    "city-base--5_-9": {
+      "raw": 654752,
+      "gzip": 79827
+    },
+    "city-base--5_-4": {
+      "raw": 11410320,
+      "gzip": 1574040
+    },
+    "city-base--6_-4": {
+      "raw": 3063704,
+      "gzip": 426429
+    },
+    "city-base--6_-5": {
+      "raw": 6577416,
+      "gzip": 891085
+    },
+    "city-base--6_-8": {
+      "raw": 904880,
+      "gzip": 109753
+    },
+    "city-base--6_-3": {
+      "raw": 2146464,
+      "gzip": 254649
+    },
+    "city-base--7_-6": {
+      "raw": 4290776,
+      "gzip": 553011
+    },
+    "city-base--7_-5": {
+      "raw": 4410368,
+      "gzip": 591968
+    },
+    "city-base--7_-7": {
+      "raw": 992096,
+      "gzip": 121432
+    },
+    "city-base--7_-8": {
+      "raw": 1110184,
+      "gzip": 130761
+    },
+    "city-base--7_-3": {
+      "raw": 919696,
+      "gzip": 111197
+    },
+    "city-base--7_-4": {
+      "raw": 604968,
+      "gzip": 76086
+    },
+    "city-base--8_-5": {
+      "raw": 2234232,
+      "gzip": 280997
+    },
+    "city-base--8_-6": {
+      "raw": 2224824,
+      "gzip": 286768
+    },
+    "city-base--8_-7": {
+      "raw": 354800,
+      "gzip": 44942
+    },
+    "city-base--9_-5": {
+      "raw": 1183112,
+      "gzip": 137344
+    },
+    "city-base--8_-4": {
+      "raw": 774432,
+      "gzip": 97108
+    },
+    "city-base--9_-6": {
+      "raw": 1167312,
+      "gzip": 152406
+    },
+    "city-base--10_-6": {
+      "raw": 722728,
+      "gzip": 89016
+    },
+    "city-base--10_-7": {
+      "raw": 72856,
+      "gzip": 10754
+    },
+    "city-base--11_-7": {
+      "raw": 366960,
+      "gzip": 47499
+    },
+    "city-base--2_-4": {
+      "raw": 974224,
+      "gzip": 112571
+    },
+    "city-base--3_-4": {
+      "raw": 1686352,
+      "gzip": 225071
+    },
+    "city-base--3_-5": {
+      "raw": 7282056,
+      "gzip": 971560
+    },
+    "city-base--3_-6": {
+      "raw": 4590424,
+      "gzip": 621244
+    },
+    "city-base--4_-5": {
+      "raw": 9653032,
+      "gzip": 1337364
+    },
+    "city-base--4_-6": {
+      "raw": 10405472,
+      "gzip": 1430098
+    },
+    "city-base--4_-7": {
+      "raw": 7398064,
+      "gzip": 1012668
+    },
+    "city-base--4_-8": {
+      "raw": 3004560,
+      "gzip": 367487
+    },
+    "city-base--4_-4": {
+      "raw": 1766816,
+      "gzip": 219760
+    },
+    "city-base--4_-3": {
+      "raw": 325656,
+      "gzip": 44772
+    },
+    "city-base--5_-3": {
+      "raw": 1516656,
+      "gzip": 181072
+    },
+    "city-base--3_-7": {
+      "raw": 506320,
+      "gzip": 62349
+    },
+    "city-base--6_-9": {
+      "raw": 358224,
+      "gzip": 42941
+    },
+    "city-base--3_-8": {
+      "raw": 806996,
+      "gzip": 96172
+    },
+    "city-base--10_-5": {
+      "raw": 351064,
+      "gzip": 44286
+    },
+    "city-base--2_-5": {
+      "raw": 1269324,
+      "gzip": 149219
+    },
+    "city-base--9_-4": {
+      "raw": 69768,
+      "gzip": 10792
+    },
+    "city-base--8_-3": {
+      "raw": 19904,
+      "gzip": 3449
+    },
+    "city-base--2_-3": {
+      "raw": 584844,
+      "gzip": 69908
+    },
+    "city-base--3_-3": {
+      "raw": 413584,
+      "gzip": 56722
+    },
+    "city-base--6_-2": {
+      "raw": 175184,
+      "gzip": 24393
+    },
+    "city-base--3_-2": {
+      "raw": 946088,
+      "gzip": 126871
+    },
+    "city-base--4_-2": {
+      "raw": 176996,
+      "gzip": 27201
+    },
+    "city-base--5_-1": {
+      "raw": 882320,
+      "gzip": 116537
+    },
+    "city-base--4_-1": {
+      "raw": 83516,
+      "gzip": 13135
+    },
+    "city-base--1_-3": {
+      "raw": 1405660,
+      "gzip": 195903
+    },
+    "city-base-0_-3": {
+      "raw": 793844,
+      "gzip": 95464
+    },
+    "city-base-0_-4": {
+      "raw": 264264,
+      "gzip": 34479
+    },
+    "city-base--1_-4": {
+      "raw": 60804,
+      "gzip": 8956
+    },
+    "city-base--2_-2": {
+      "raw": 10704,
+      "gzip": 2160
+    },
+    "city-base--7_-1": {
+      "raw": 678372,
+      "gzip": 87720
+    },
+    "city-base--6_0": {
+      "raw": 131980,
+      "gzip": 21069
+    },
+    "city-base--6_-1": {
+      "raw": 1299028,
+      "gzip": 162647
+    },
+    "city-base--1_-5": {
+      "raw": 983424,
+      "gzip": 113127
+    },
+    "city-base--5_-2": {
+      "raw": 437744,
+      "gzip": 54091
+    },
+    "city-base--2_-6": {
+      "raw": 1128480,
+      "gzip": 130940
+    },
+    "city-base--1_-6": {
+      "raw": 368620,
+      "gzip": 45895
+    },
+    "city-base--2_-7": {
+      "raw": 425040,
+      "gzip": 51786
+    },
+    "city-base--1_-7": {
+      "raw": 59004,
+      "gzip": 9008
+    },
+    "city-base--8_-8": {
+      "raw": 542596,
+      "gzip": 63828
+    },
+    "city-base--8_-9": {
+      "raw": 759008,
+      "gzip": 84229
+    },
+    "city-base--7_-9": {
+      "raw": 734668,
+      "gzip": 84972
+    },
+    "city-base--9_-8": {
+      "raw": 374928,
+      "gzip": 43672
+    },
+    "city-base--10_-8": {
+      "raw": 289328,
+      "gzip": 36762
+    },
+    "city-base--9_-9": {
+      "raw": 90140,
+      "gzip": 11531
+    },
+    "city-base--10_-9": {
+      "raw": 127512,
+      "gzip": 17409
+    },
+    "city-base--12_-8": {
+      "raw": 178412,
+      "gzip": 22283
+    },
+    "city-base--11_-8": {
+      "raw": 258944,
+      "gzip": 31970
+    },
+    "city-base--11_-9": {
+      "raw": 184968,
+      "gzip": 24124
+    },
+    "city-base--12_-9": {
+      "raw": 268208,
+      "gzip": 37313
+    },
+    "city-base--12_-7": {
+      "raw": 44952,
+      "gzip": 6459
+    },
+    "city-base--8_-10": {
+      "raw": 46680,
+      "gzip": 6474
+    },
+    "city-base--5_-10": {
+      "raw": 140688,
+      "gzip": 18204
+    },
+    "city-base--4_-10": {
+      "raw": 5440,
+      "gzip": 1363
+    },
+    "city-base--4_-9": {
+      "raw": 57168,
+      "gzip": 8237
+    },
+    "city-base--3_-9": {
+      "raw": 157908,
+      "gzip": 23278
+    },
+    "city-base--2_-8": {
+      "raw": 500904,
+      "gzip": 59321
+    },
+    "city-base--11_-6": {
+      "raw": 10488,
+      "gzip": 1981
+    },
+    "city-base--11_-5": {
+      "raw": 532984,
+      "gzip": 56533
+    },
+    "city-base": {
+      "raw": 43098416,
+      "gzip": 11064832
+    },
+    "nav-medium": {
+      "raw": 4480368,
+      "gzip": 1282142
+    },
+    "roof": {
+      "raw": 65484552,
+      "gzip": 814704
+    },
+    "nav-low": {
+      "raw": 4481216,
+      "gzip": 1282369
+    }
+  },
+  "sha256": {
+    "field-qP": "de41a165c69ffc8ce576af7e97a834725fd85a23c8820580cb42c4c964c564dc",
+    "field-qH": "44f5e99e320198f72e3224540c75a9d13f4995996f6da4920e9bc4724a31f150",
+    "field-qT": "dc30f1024216270047f31d94088065d69204d4217c6b5e5e0ea89353daac137c",
+    "field-claim": "8e93c29d0ce64c4a86c519d3069c11f1ff9e030b6741e9d4a4ddab0b6d310ec4",
+    "field-dtex": "49ea3147303360ff3933b2deb20b058250a79c50f59c80e88d9c74a793037bb9",
+    "field-clsB": "8e0d9a91938b6cfdac553fac9ecce3cf6bc7d25d218b691196839120d6f68449",
+    "field": "b9a836646bdba3537c247ee863d04581bbb554869b96f5c23885d101a21d6237",
+    "street-textures": "aa3a9d7086a04eb46cfb511c6f0c08211d53c0d8f897107c1ecd220c019c2fc1",
+    "street-kerbs": "c978c6a0fe7031f5c023f829e978541e475fc33136d9c39370ef2156206ea248",
+    "street-surfaces--5_-9": "1a094cc0949367ec51b92daff33d5c6520bc8cc64353dbe5dd361acf1d0b593e",
+    "street-surfaces--5_-8": "2fe6d40a24f0aa6a36e9d6290d8aeaea684ac329f2749ae2c591f16955faa149",
+    "street-surfaces--6_-8": "3ee7981a1c3bffd7fd6bb4aefb52ec6b9d63c51cd57d3fb5bd17af371f716982",
+    "street-surfaces--4_-8": "4809455b53f87ae073d6603958f30ae82a0374d98b7198df2df5f40006cff2b8",
+    "street-surfaces--4_-9": "e19d4f12c157c4d5f4c82e8a00582f9af1f57977a73a181e5373bfc505c38dee",
+    "street-surfaces--5_-7": "3917a6b73cabfd555a89198f21d0b92dd39b7967fd4760482dd67bfcf6a8a689",
+    "street-surfaces--4_-7": "fa4820b370dc2615d68548acbe756348dfab04fe59584eebd515a0adb511c00f",
+    "street-surfaces--7_-8": "f82801dafcc2ec48e8749950536070c0e34fe2cd9bb2c52ebb2e32a064d3eca1",
+    "street-surfaces--7_-7": "198ab4d751f0a77049e1609fd45f5352ff640856adf39528c0df18b44f0c458a",
+    "street-surfaces--6_-7": "c34e388ae39f4b587e4576e90c75f255d3560e1882db536a0bbf049ecc3b7bc6",
+    "street-surfaces--3_-7": "6b42e80bbf012da9faa88ecba7ce6fd720864cad155cc7c9c44b2bb1b1a5111d",
+    "street-surfaces--11_-7": "6bc71dfea9229eb16db8dd8d041d854b8a0099947eee7264aac81bd012443dfb",
+    "street-surfaces--10_-7": "466c618b713a24392ff12e31590af2607535aec4bcb90e92694414c21e85517c",
+    "street-surfaces--5_-6": "051aead88397700f012b7b45aa524886054a9aaedc15525a20463ed3bb6e602f",
+    "street-surfaces--4_-6": "35c036891a37d273bc3570c4bfb96fc58e436a06102a9bc51d81957c6f42554c",
+    "street-surfaces--7_-6": "852daa921576c801ea6aa74949a4ae9b2caf880e64c70306762a28798c94c04d",
+    "street-surfaces--6_-6": "337489b191223df37512850e5e9f08bcbe2042bcb071da4f0ad31c1a35577ac1",
+    "street-surfaces--9_-7": "50682857b157b61e98452979f591dbf9e8f05e4a7128bc339219b5595569eb9c",
+    "street-surfaces--9_-6": "1b691fb68bd60c0e8b76a0e709eca832cf8f46e29f3196e2c7b043869ee460c7",
+    "street-surfaces--8_-7": "33314b7381a50dbc058fc1aace4d8098051f9e014e0a0909d5dd06ca8960aa58",
+    "street-surfaces--8_-6": "abefccc106dca964ed1330609e1df0e1b45d8004029d89a726feb94cde4147b2",
+    "street-surfaces--3_-6": "8781572188dc36ac22b6ae6a1c1f11516bb0c824a58e5490d810fef10ebbfd4a",
+    "street-surfaces--10_-6": "285906730f61979a1c92346458643317dd1b4a3a8074eff96936269950d95d69",
+    "street-surfaces--5_-5": "8c809c49fab8b96d76d24690b0c5e239f7146d8d1e30882886af83c93285f561",
+    "street-surfaces--9_-5": "c2a34bc0c2bb8cc64e0908b882b105bfffaebfdcfa66680e7b385b97046d42ea",
+    "street-surfaces--4_-5": "5dfd8506bd417c3e5dac394e973977bc54f305b3082ca82a9f73b84060190a42",
+    "street-surfaces--3_-5": "f51f85f12831f2676a59a4d81696f9e834c87f230d87b97f5deef31a240dd1c3",
+    "street-surfaces--6_-5": "494e7d6cd00f9ba0ee00f1bce39d9bc4a2d611f84b5f256e1d88142aff9cbef4",
+    "street-surfaces--7_-5": "02f1022c8bf7d39c624e160da1b85ed16482ab8a0061d14a628ff5e6d5728ef0",
+    "street-surfaces--8_-5": "f211fd2deb19e75922f0792179a5e045406cd0ab292e4b4f1f138596f7b6d25b",
+    "street-surfaces--11_-5": "cfafc7e6ca7e486f3c512dce5c1ea42389bd78c22e291ca331432d6231aaae6d",
+    "street-surfaces--11_-6": "99a5b8c434f6830f143e41143b91cfe1ff090dbbca73a0df1c327019533712d6",
+    "street-surfaces--6_-4": "0860bae6aa11c19b7029c73ffd2d921e30f1a0d76ba1a9444a9893a1af9b4e55",
+    "street-surfaces--7_-4": "9102b5561c01c7af0e00a2247dff115d9a249bbfee215e1cf5572f8eafc34e74",
+    "street-surfaces--10_-5": "9d3c2458ecc386907bd6481417ca1a3761d88008c3313d7a91ac749221549739",
+    "street-surfaces--4_-4": "52044ecbdd75eef997ef7ad2ee24321c6fcb889c1dd5f0338356ddeec11253b9",
+    "street-surfaces--3_-4": "406a44442d35d45e4fa45a13ae03087d2cb473c9c911265c2be10460d8728e28",
+    "street-surfaces--2_-5": "70fe9b2fade02785fa67f651ba79ed8e539868feb839445c079e1615aab06883",
+    "street-surfaces--2_-4": "f258886d2ebfb73fb3a6adda39a2531824b2074fa6128fc780b1a079acb6bcec",
+    "street-surfaces--5_-4": "6ddeeebd30dcae83d8026ac5870d3898344682dc78f0bb9a4a703101b0977b6d",
+    "street-surfaces--8_-4": "aea3e59baf226b83d7ae4f8ace3add690af2080f5eb8c069f359fac35171c8b1",
+    "street-surfaces--4_-3": "d6a37a41953d05b88ab053865f0ee7d33fa7080762ef25c8c5f5cc5d75dacf70",
+    "street-surfaces--5_-3": "d4e4ef29762b4f5079c87263c10d869edf402cc02dd0dbfc4cb6dccf62ca677b",
+    "street-surfaces--7_-3": "38c8b52fb6c1c0cdc8cd48c350ae1094d9a2524c3a4236ac4925ca7474f426db",
+    "street-surfaces--6_-3": "138d764a8d663abbbcb6f3160b3dd4595ff83554cb1e75f61fd470f6f9f440b8",
+    "street-surfaces--8_-3": "7ee69ba64c899854f3ebc15bc7a5306df22a7de4876e29b24e46fbe4dea236f9",
+    "street-surfaces--2_-3": "ddecdcde717a6b89dcf2c032c1c086e50183a51f9cd271a70a7bb3bbc3d835b6",
+    "street-surfaces--3_-3": "f192642679737115da1d1112b908747fa48d78dd88f779cb455b305d9573c948",
+    "street-surfaces--3_-2": "c2be861344fc35d28475271e2f65eaa0889a6358a33b1cb36a76d50416ca047b",
+    "street-surfaces--4_-2": "5b9fb1766370f5ef73dfee359b160a5cac722f8e39c1f2009cadac8d938cb316",
+    "street-surfaces--5_-2": "004bb04e29a4e47f016868320421faacef05a226a3ea7aa96a5efad0175022b9",
+    "street-surfaces--6_-9": "b20259ce0a01b791ea0f343baec773284fa56d4efda26f05099c6a5636bd8031",
+    "street-surfaces--3_-8": "97ed8f1e6d24fc9a74613460b3ece670f3eae8fa6c7b224d9e420c202fca9174",
+    "street-surfaces--9_-4": "35d448861f8faeee89b8043f3d0e130c18b0964aa8c33450bb3990e8926fd710",
+    "street-surfaces--12_-7": "c69a133ed2c05075eebc58d438d35f40b893f9eca410e8506933a393a9bc524e",
+    "street-surfaces": "d93e4d3523daa9b6d54ba9e423917ea9edbec2a1d5ba2a7c850c681b246e25a3",
+    "city-base--5_-5": "18bf0b11e6a028f0db068f79acc8a30afd6a2edcf0f5520b641ea4e4dc28778b",
+    "city-base--5_-6": "5a518ca6597bd70fb336796a9e5151990c75ea43e0155fc148f9bd4db50ba3b7",
+    "city-base--6_-6": "b69da0d7be68d11962781b1fb60a708d5113861bcc37af632a99f835989b3d13",
+    "city-base--5_-7": "38490b37cf93b1c7aeb2aab220003f11208f76cd05819a45c747c5f1269c2b13",
+    "city-base--6_-7": "648c04409581bd73ddc0e2cd380bdb2e21ea5d4d2e75922a19e4629b779cd1c0",
+    "city-base--5_-8": "4d37b28c1183b79a0bbca056560c08e22a48d6082026ddf09bc1e3b19872d325",
+    "city-base--5_-9": "9f5929e3d7055f5438721124fdedad95a97dd65ca9ae9b18447daeca8903b55a",
+    "city-base--5_-4": "78ffbfde1f826fa260780a03951cc41a1257533a1c22a6b6652f1551d0883297",
+    "city-base--6_-4": "314d2c874f9e0ebce74d60ec007893d9b3ac17387d357f51242ae6e50f008562",
+    "city-base--6_-5": "2cae2265376d8d09160803a37d5e0a1a39d127a50b5bb1f4f341835222925a5e",
+    "city-base--6_-8": "c189d82b8751d2ecc2b7ab02b976c0c4fa19ac4b3cdd27b3864d1b894846e004",
+    "city-base--6_-3": "44bf7a270fdada72bcf042353c7835728dd8511457114fc076dfa4e4f44e44a1",
+    "city-base--7_-6": "53b10fc48c1b0f9236e75db7302dc06d0c676168eae63c755b3e6ea3d1319e8b",
+    "city-base--7_-5": "2753c2c5bf713fbc7f2ee533f5eaba2800d06dbb2cf5d52cd532d84dadea383b",
+    "city-base--7_-7": "46193c87e755b0e31bcd2336cb670433f343c73c21291f294e9dd09065f78f19",
+    "city-base--7_-8": "e7864173b5acf1dfdc1a294ab8167730208292dc839171615649cffad09e1519",
+    "city-base--7_-3": "28fe772eac4a0491c521300343e92073e01327c8e0509f832ec1a8eaeb8e50e7",
+    "city-base--7_-4": "241e1d29661342045d7c4a5cf249debd2152a7d7604abbb327d68c1c9d39c910",
+    "city-base--8_-5": "8d485a250fe1199a89f6fc7827960dae8b975352b502d678987592c96c1baf93",
+    "city-base--8_-6": "c9bea3fce2449a504583e098a763c52e33eaa907912da3202e0cd109b998d88e",
+    "city-base--8_-7": "1c4080e5b769232e6b8e4f4e4b98658b257a0643f8c5aeaa10b465f72c0d29a9",
+    "city-base--9_-5": "8a8f5ca4860d7c927a5c0a97e13fe36102e1f5f845f9db6b09c0e2abacb13678",
+    "city-base--8_-4": "1935f57717654e5ba4626ff71dd8e2d65d1af3c4cfc37d2a6fe52acd4e4b6f34",
+    "city-base--9_-6": "a9dd385eebb927c1f678fa243339485e80715fbb814fe6183f376f96f08b88f3",
+    "city-base--10_-6": "f036079d299a4227502620d4400491799af05d0cf0aad6b9331797cf5e65ab5a",
+    "city-base--10_-7": "991681d68fe8cb9fce50fd8ab9360c3ca97211a1fc470b0540fd0ac9b5ab8bf7",
+    "city-base--11_-7": "f973811690c2b857d9a395ff4b939d5575a42cbe6c15241a914193a8cb978da2",
+    "city-base--2_-4": "bf72bd6f7b0dfe6690a646b993ec33785e5d0cb619c5e1faf65645117c7e2b28",
+    "city-base--3_-4": "c1764d3ec535bbecda677d442b1d67cd37881251903e28007d1af36ffdb34b6b",
+    "city-base--3_-5": "a10f5a46e0b15aa1f12c7b9dd6affb35b6d87b786f6db72a68ed172a11a1c728",
+    "city-base--3_-6": "b82e1d77d2b5e5bf6ff67d67ab8be5cc7d66fbddbb39624f85bac6d604603009",
+    "city-base--4_-5": "3bf68af698fe65afda489bfe05dbdaf2e6b82235a57b94440f95e62519be91a5",
+    "city-base--4_-6": "f551c80b52c1da2e995662d3d9a6d92088aaad0f48da86ef0c7bbfa4a180b455",
+    "city-base--4_-7": "7b0741933943859a741f3fb088af05f835ca2a19953815a72f5be4f5de716147",
+    "city-base--4_-8": "f9683e53a4fe2251572ec5680e7c131d5471b9dd5915555b0d0d7f328cd1048e",
+    "city-base--4_-4": "d4429a5cf28256a7dc5c04c6ada5d3fca5ce6d704b5fb9c55a858e31360ddc3f",
+    "city-base--4_-3": "1de209dc708409cef55924310ae0b1dca16f3cb35b354ec9816a3930b0e9ea18",
+    "city-base--5_-3": "aefb74b1f0da3343741a5099a51410fc8481e73c1cae4dc15ceca041e1a2bcd3",
+    "city-base--3_-7": "4cc7b1409e51b8f83e52620dcb7c11e2d96d5f573f32aff3d71da35a894d21ca",
+    "city-base--6_-9": "131fe466af941557f724822288ac3492513d724a9feb2e38c969530b426d5881",
+    "city-base--3_-8": "ac4731d0efbf2cc1967de35ee5be132485e6fa063f4b23955a1c75c975c136b7",
+    "city-base--10_-5": "d07da1fb3b288fa5c7d37e37719203bc9988d85f0f57fd820ac188dbbb85cc43",
+    "city-base--2_-5": "6666ec242b33ec2a80bc722c8af49524dea851d983cbd53ffe0223f480cec1ba",
+    "city-base--9_-4": "dcb2853567b1d208183638c2373c6d693df2519ac13a62eef7580cc1c9c7785c",
+    "city-base--8_-3": "effb4eeb79c8aef47408598a1b09ebd69891d25b67eca2dba3b1ab37482993ef",
+    "city-base--2_-3": "f28d20dc84cdddb301624064182942003a95866c2b1e6a03954a54c85bc056b9",
+    "city-base--3_-3": "7b8b1d07e3e04e89f97b746369a9b32c6acb8ace441281f66cedb1bcb87ae387",
+    "city-base--6_-2": "f9e4a5b0d008f467bad04050912f28ef68716bf691f7415a5661ba2e8902554c",
+    "city-base--3_-2": "fccde4bbfab67e2470df8528d744cf0459e7962580f248c42814532e4015f8d9",
+    "city-base--4_-2": "6edb66ed20831543eadcb0ece897f914a290dc8c78551340d8ca095f208da687",
+    "city-base--5_-1": "ffad64a8bcf6450d88a44846c1d8a723b4d2a28a1b9086a979a9e855bd074c22",
+    "city-base--4_-1": "a783731a73205d65568a336f6f07c0e0fb2a4e8b7af015c9d5120258c91c5a4d",
+    "city-base--1_-3": "78cd186de41cabbfe8c514c218910e0d087816bc56942064d52dffc4d34ff2a2",
+    "city-base-0_-3": "85baacf6981b7af458c572427dd8138a312a69df4140b6f6e4efbb94277f6bf5",
+    "city-base-0_-4": "7352765610c29a1f6b365e1208f6d829030fd58441b5c9c1e0203f654f92bd79",
+    "city-base--1_-4": "a2ccdde62bca00c9ec051d164f36ad56fea4b8169b79c14c67008d98e5d7e46b",
+    "city-base--2_-2": "46ced38173eac726d4fc752e606df18f1fa2d83c0952076fbb444e3dddb3a9b7",
+    "city-base--7_-1": "e9e28112fec24c99d6fefae7a86dd22bd778c13a665e929e65c136932c2d8197",
+    "city-base--6_0": "413f5c1c4f15877139071dfb44f6740a85a42e3bbe8237ac6b75bd473f3c9483",
+    "city-base--6_-1": "c0db062844769be0a878a19f792fbea9bc96860178ed91830e5a5f7588e6018b",
+    "city-base--1_-5": "e3e81edc6a5fc3c00250ebd4b44e8db2a2f449b2d5cf22525191f7dce4569b22",
+    "city-base--5_-2": "22dcb54fb3f1d1dbf912a2e0edc17d537e17634bdef979f2a276474f6e649626",
+    "city-base--2_-6": "b7101be4348694a0e5d4a646eb8bcb6943a8dbde4b84f0e9cf52aa16b702db89",
+    "city-base--1_-6": "f49f74f5f59ab19b8b8d9f2592c276e038933ec83c160f2b7fa5768e6c3a2570",
+    "city-base--2_-7": "c507398eb33dd12621325209f080699a9143e5dd107a522a22b2591fcf2ded09",
+    "city-base--1_-7": "ed4464e7f3f13c0140d8880722cd796990bf98a6a5e9a144a38396b45848d879",
+    "city-base--8_-8": "b2734fe8c44a3cfb8c5db71c7667b2a766282666099d31d7fc5568b895084231",
+    "city-base--8_-9": "458ae798d7d198bbd59d2431def4b792d7ca2965d4cce1e6b11b0d69f3638a58",
+    "city-base--7_-9": "ab4018659b11d30fcb52abd768811a8473bc178ca7f293ac75fd7e9bef637a99",
+    "city-base--9_-8": "87ee93b9cf3794dbcac80b1fcadbb325b8d06e69f0792477de7de2fdcdbe549a",
+    "city-base--10_-8": "83ad87a9f620d8be57820f69412530910efcd789c261712c0cd4f9c952f2169e",
+    "city-base--9_-9": "a0919f661ae8deedeec28a632448dee7cc1a3a49ef35b27f2fd9215474cc18cf",
+    "city-base--10_-9": "6d8074c12d0bcdaced8c0d8a09aa4256a84dcfdc68ff9ccfced06e833e4a2bb6",
+    "city-base--12_-8": "ae59fa28d3ae49d5585795fead1db98631a68b97a2d5df9456fc4a5591806bce",
+    "city-base--11_-8": "affd9283495ff66e2e5c46604c2a724991aafb436711aa56638b6764b3ac7011",
+    "city-base--11_-9": "83233b32c982994c1ee2bc1dc84873ae9f899775baf33a2206f40ed0316d82ee",
+    "city-base--12_-9": "f1b19b0c591d27f0528bc7890ae3b5d6e37f7218a331397f85f032036f9071b4",
+    "city-base--12_-7": "85f121f5fb8b9685ed66af82d127b7b731e989001e664140169face37c1a2d11",
+    "city-base--8_-10": "ab74699d4d473cbb95051cc238091e64cc44fb3b40eeed355ffa71110b349490",
+    "city-base--5_-10": "8d4adbe30b46550a90de32f4f0aaedb2626f99593a97f36560c191755d0122ab",
+    "city-base--4_-10": "ee4bea23f63d4b379d9a6cdca0ba9551e4540770808b8797f7aa1e2ee1202334",
+    "city-base--4_-9": "9bd4604774487d5551417ccef2f464483f44955980189303b925823071e4892b",
+    "city-base--3_-9": "cd97b6221462ece87a8fca7fef0830d10e5d0be8bc8a720618228383fc1bcb75",
+    "city-base--2_-8": "e43f3d64ca4ee56dbe1c6923b9b5815cc1b88cc70ed29008c71db78c5c577893",
+    "city-base--11_-6": "b795c7cfbc1acdc9368f2e042f33875fcb2f197272a2e782e0a003bffe63a006",
+    "city-base--11_-5": "54441f4a4ec8f57d0b05050d2f209278a4632c8f8166ad44cbe9d549d9127f51",
+    "city-base": "90179597af12489ca64a18c78cc1761e9e7572886d9f454ddb92127e0789c3d2",
+    "nav-medium": "8a23ee389e55d4d2ebc5650f3ca7730b908afcb7b6a4453938cb153c65dddb43",
+    "roof": "c42eef23aa23a7bb05b78b9a6ff29a5238c9c239d46f4526459cc2fff1b3b0cc",
+    "nav-low": "a77699f6d435508a0cd56726947770cc89b15de9e232cda3f366606e500ca349"
+  }
+}

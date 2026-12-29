@@ -1,0 +1,46 @@
+{
+  "merge": [
+    { "names": ["Литейный", "Дворцовый"], "ru": "Дворцовый–Литейный", "en": "Palace–Liteyny" },
+    { "names": ["Владимирский", "Лиговка-Ямская"], "ru": "Владимирский–Лиговка", "en": "Vladimirsky–Ligovka" },
+    { "names": ["Адмиралтейский", "Сенной", "№ 78"], "ru": "Адмиралтейский–Сенной", "en": "Admiralty–Haymarket" },
+    { "names": ["Васильевский", "№ 7"], "ru": "Васильевский–Округ № 7", "en": "Vasilyevsky–Okrug № 7", "stable": true },
+    { "names": ["Коломна", "Екатерингофский"], "ru": "Коломна–Екатерингофский", "en": "Kolomna–Yekateringofsky", "stable": true },
+    { "names": ["Семёновский", "Измайловское"], "ru": "Семёновский–Измайловский", "en": "Semyonovsky–Izmaylovsky", "stable": true },
+    { "names": ["Посадский", "Аптекарский остров"], "ru": "Аптекарский–Посадский", "en": "Apothecary–Posadsky", "stable": true },
+    { "names": ["Кронверкское", "Введенский", "Петровский"], "ru": "Кронверкское–Введенский–Петровский", "en": "Kronverkskoye–Vvedensky–Petrovsky", "stable": true },
+    { "names": ["Комендантский аэродром", "Озеро Долгое"], "ru": "Комендантский аэродром–Озеро Долгое", "en": "Komendantsky Aerodrom–Ozero Dolgoye", "stable": true, "preserveIds": true },
+    { "names": ["Сампсониевское", "Ланское"], "ru": "Сампсониевское–Ланское", "en": "Sampsoniyevskoye–Lanskoye", "stable": true }
+  ],
+  "mergeAfterCarve": [
+    { "names": ["Гагаринское", "Звёздное"], "ru": "Гагаринское–Звёздное", "en": "Gagarinskoye–Zvyozdnoye", "stable": true },
+    { "names": ["Новоизмайловское", "Княжево", "Красненькая речка", "Дачное"], "ru": "Новоизмайловское–Княжево–Красненькая речка–Дачное", "en": "Novoizmaylovskoye–Knyazhevo–Krasnenkaya Rechka–Dachnoye", "stable": true }
+  ],
+  "carve": [
+    { "from": ["Московская застава", "Волковское"], "into": "Семёновский–Измайловский", "street": "Лиговский проспект", "side": "west", "expectOuter": 1,
+      "note": "The north-west (top) parts of Moskovskaya zastava and Volkovskoye, on the side of Ligovsky prospekt that touches Semyonovsky and Izmaylovskoye, join the merged Semyonovsky-Izmaylovsky area. The cut line is the centerline of the street (dual carriageways collapsed), extended along its end bearings through the rest of the districts; the remainders of 6 and 90 keep their k and share the new edge." }
+  ],
+  "crossStreetCarve": [
+    { "from": ["Новоизмайловское", "Пулковский меридиан", "Звёздное", "Гагаринское"], "into": "Московская застава", "boundaryStreets": ["Ленинский проспект", "улица Типанова"], "side": "north", "expectOuter": 1,
+      "note": "Add the northern parts of all four districts down to the centreline of Leninsky Prospekt and Tipanova Street, including the square between them. Keep southern remainders and all area indices." }
+  ],
+  "riverCarve": [
+    { "from": ["Чкаловское"], "into": "Кронверкское–Введенский–Петровский", "river": "Малая Невка", "side": "south", "expectOuter": 1,
+      "note": "The Petrogradsky Island side joins the merged southern area; Krestovsky, Kamenny and Yelagin islands stay together north of the river." }
+  ],
+  "blockCarve": [
+    { "from": ["Аптекарский–Посадский"], "into": "Кронверкское–Введенский–Петровский", "streets": ["улица Ленина", "Чкаловский проспект", "набережная реки Карповки", "Каменноостровский проспект", "Большой проспект П.С."], "seed": [30.306, 59.9645], "bbox": [30.285, 59.955, 30.32, 59.975], "expectOuter": 1,
+      "absorbEnclavesM2": 5000,
+      "note": "Block inside the four requested streets, using the short Karpovka embankment connection from the end of Chkalovsky to Kamennoostrovsky. Include enclosed strips between divided carriageways and the former municipal boundary." }
+  ],
+  "rename": [
+    { "name": "Чкаловское", "ru": "Крестовский—Каменный—Елагин", "en": "Krestovsky–Kamenny–Yelagin" }
+  ],
+  "fillFootprintHoles": [
+    { "area": "Коломна–Екатерингофский", "bbox": [30.25, 59.895, 30.30, 59.912],
+      "note": "Include enclosed southern land pockets in the walkable territory; municipal boundaries remain unchanged." }
+  ],
+  "cut": [
+    { "street": "Большой проспект В.О.", "end": "sw", "to": "coast", "maxM": 400,
+      "note": "OSM stops Bolshoy prospekt V.O. about 200 m short of the Gulf shore: the shore strip of Gavan west of it was one face with the south-west tip of Okrug 7, and that face (owned by Okrug 7) dragged the walkable territory of Okrug 7 along the whole west coast. The cut closes the gap." }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "n4spb-nevsky",
+  "version": "17.13.4",
+  "description": "n4spb: walkable 3D Saint Petersburg + online multiplayer rooms (up to 5 players, races, chat) on one Node server",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "serve:mp": "node server.mjs"
+  }
+}

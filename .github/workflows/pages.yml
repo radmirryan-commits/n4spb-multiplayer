@@ -1,0 +1,356 @@
+# Deploys the static scene to GitHub Pages (https://averkij.github.io/n4spb/): no build step, the deployment whitelist of docs/STRIP.md section 7.
+# Pushes run source/data verification and a small engine smoke test before deploying.
+# Pull requests and manual runs additionally run the exhaustive engine and checker-oracle suites.
+# Manual deployment requires that full suite to pass; pull requests never deploy.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  # a pull request must never cancel the deployment of main (and the other way round): one group per ref
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The CPU oracles of docs/AREAS.md section 5. They import only repository files (no three.js, no browser, no GPU): no 'npm ci'.
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # a stale bake makes the page silently rebuild everything procedurally (minutes of load): refuse to publish it. Every live area has its OWN revision (the hash of its dependency closure,
+      # tools/baked-revision.mjs): the check recomputes it from the tree and compares it with the manifest, the products (names, sizes, sha256) and the generated src/core/baked-revision.js
+      - name: Baked scenes match the source (per area)
+        run: node tools/bake-manifest-check.mjs
+      # the closure scan is fail-closed: a computed import(), a loaded asset kind or a file nothing imports must be classified (tools/lib/closure-rules.mjs, closure-orphans.txt)
+      - name: Dependency closure of every area is fully classified (closure-lint)
+        run: node tools/closure-lint.mjs
+      - name: Pages ships current bakes and rejects oversized sites
+        run: node tools/pages-assets-test.mjs
+      - name: Deployment-only data packing is lossless and bounded
+        run: node tools/pages-data-pack-test.mjs
+      - name: Deployment-only bake packing is lossless and bounded
+        run: node tools/pages-bake-brotli-test.mjs
+      - name: No dev / test server answers the bake revision by itself, nobody uses the global revision (dev-servers-lint)
+        run: node tools/dev-servers-lint.mjs
+      - name: Area pages are generated from index.html
+        run: node tools/gen-area-html.mjs --check
+      - name: Diagnostic entry matches the landing page
+        run: node tools/gen-loading-diagnostics.mjs --check
+      - name: Layout contract (every real area)
+        run: node tools/each-area.mjs tools/layout-test.mjs
+      - name: Landmark claims (every real area)
+        run: node tools/each-area.mjs tools/landmarks-groups-check.mjs
+      - name: Panorama claims retain their registered source
+        run: node tools/landmarks-groups-check-test.mjs
+      - name: Areas, registry, gate geometry
+        run: node tools/areas-test.mjs
+      - name: Every preloader module label is Russian
+        run: node tools/loading-labels-test.mjs
+      - name: Coastal area geography and open water
+        run: |
+          node tools/area.mjs morskie-vorota tools/coastal-area-test.mjs
+          node tools/area.mjs okrug65 tools/coastal-area-test.mjs
+      - name: Avtovo mapped geography, water classes and building ownership
+        run: node tools/area.mjs avtovo tools/avtovo-area-test.mjs
+      # M6 (docs/AREAS.md section 9). The tests below import no three.js; tools/north-height-test.mjs, the engine part of tools/north-keepout-test.mjs and the --scene part of
+      # tools/north-people-hooks-test.mjs build the engine (three.js, 'npm ci'): they run locally with `npm run hooks:all` and in the 'engine' job below (this job has no 'npm ci' on purpose)
+      - name: Layout golden of both areas (the hook set moves neither)
+        run: |
+          node tools/layout-golden.mjs --diff
+          node tools/area.mjs north tools/layout-golden.mjs --diff
+      # `node --check` only (no 'npm ci' here): the engine files edited by M6 parse. Their call sites are NOT run in this job; that is `npm run hooks:all` (docs/AREAS.md 9.6) and the 'engine' job
+      - name: Engine files edited by M6 parse (node --check)
+        run: node tools/hooks-syntax-check.mjs
+      - name: Hook set contract of the North (M6 - tables, Paradny golden, text checks of the engine files)
+        run: node tools/area.mjs north tools/north-hooks-test.mjs
+      - name: Keep-out regions of the North (M6, factories and regions only)
+        run: node tools/area.mjs north tools/north-keepout-test.mjs --only pure
+      - name: Tauride Garden polygon and crowd cap row (M6)
+        run: node tools/north-people-hooks-test.mjs
+      # The Tauride remake (docs/TAURIDE-REMAKE.md section 10), the two tests that need neither three.js nor python: the committed data modules against the facade (--no-regen: no python / shapely run)
+      # and the camera poses of the garden against the data
+      - name: Tauride data modules (T0, --no-regen) and camera poses
+        run: |
+          node tools/tauride/data-test.mjs --no-regen
+          node tools/tauride-cams-check.mjs
+      - name: Hand-off codec and gates
+        run: |
+          node tools/handoff-test.mjs
+          node tools/gates-test.mjs
+      - name: Claims table is current
+        run: node tools/owns-table.mjs --check
+      - name: Runtime-only files are imported by main.js only
+        run: node tools/runtime-only-lint.mjs
+      - name: Imports exist with exactly the spelling used (developed on Windows, hosted on Linux)
+        run: node tools/import-lint.mjs
+      # the per-area bake revision (docs/AREAS.md section 4): CPU oracles, none needs three.js, a browser or the node_modules (the lock entry of three is read from package-lock.json)
+      - name: Bake revision per area - order, exclusions, isolation, golden (fixture trees)
+        if: github.event_name != 'push'
+        run: node tools/baked-revision-test.mjs
+      - name: Bake revision per area - the real tree (which file moves which area), recorded page loads inside the closure
+        if: github.event_name != 'push'
+        run: node tools/closure-real-test.mjs
+      - name: Bake manifest check - every failure kind (fabricated bake directories)
+        if: github.event_name != 'push'
+        run: node tools/bake-manifest-check-test.mjs
+      - name: Bake plan, publish and the crash between manifest and map
+        if: github.event_name != 'push'
+        run: node tools/bake-plan-test.mjs
+      - name: Bake publish (served-file audit, lock, purge) and the whole flow on fabricated trees
+        if: github.event_name != 'push'
+        run: node tools/bake-publish-test.mjs && node tools/bake-flow-test.mjs
+      - name: MODULES parser fails closed (feeds the closure)
+        if: github.event_name != 'push'
+        run: node tools/modules-list-test.mjs
+      - name: Generated src/core/baked-revision.js resolves the revision of its page's area
+        if: github.event_name != 'push'
+        run: node tools/baked-revision-js-test.mjs
+      - name: Dev servers answer the revision of the area of the page (Referer, stat-signature cache)
+        if: github.event_name != 'push'
+        run: node tools/dev-revision-test.mjs
+      # the scanner is tested against 9 broken scanners (each must be caught): about a minute
+      - name: The closure oracles catch 9 of 9 broken scanners
+        if: github.event_name != 'push'
+        run: node tools/closure-mutation-test.mjs
+      - name: Area data is clipped to its extent (idempotent)
+        run: |
+          for d in src/world/data src/areas/*/data; do
+            if [ -d "$d" ]; then echo "== $d"; node tools/strip-data-clip.mjs --in "$d" --check; fi
+          done
+
+  # Small real-engine checks run on every release. Full city rebuilding is below.
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Vehicle entry and exit with physical or privacy-hidden Firefox E keys
+        run: node tools/drive-input-test.mjs
+      - name: Characters, takeovers, damage and grounded vehicle traction
+        run: |
+          node tools/character-player-test.mjs
+          node tools/visual-floor-test.mjs
+          node tools/character-interaction-test.mjs
+          node tools/character-door-pose-test.mjs
+          node tools/vehicle-entry-clearance-test.mjs
+          node tools/traffic-takeover-test.mjs
+          node tools/bus-takeover-test.mjs
+          node tools/bus-camera-test.mjs
+          node tools/traffic-model-test.mjs
+          node tools/promotion-cache-test.mjs
+          node tools/handoff-traffic-test.mjs
+          node tools/drive-door-damage-test.mjs
+          node tools/vehicle-door-interior-test.mjs
+          node tools/vehicle-traction-test.mjs
+          node tools/owned-car-physics-test.mjs
+          node tools/kart-parked-collision-test.mjs
+          node tools/drive-wasted-test.mjs
+          node tools/touch-logic-test.mjs
+      - name: Audio names, silent construction calls and bounded sound scheduling
+        run: node tools/audio-test.mjs
+      - name: Aurora visitor boarding, deck inspection, open water and breakable rails
+        run: node tools/area.mjs aptekarsky tools/aurora-boarding-test.mjs --integrated
+      - name: Physical walking triangles and bridge decks
+        run: |
+          node tools/physics-triangle-test.mjs
+          node tools/area.mjs palace tools/anichkov-bus-test.mjs
+      - name: Mosque overlap silhouette and fountain bench exclusions
+        run: |
+          node tools/mosque-overlap-test.mjs
+          node tools/fountain-bench-test.mjs
+      - name: Avtovo water, boats, garage and building grade separation
+        run: |
+          node tools/area.mjs avtovo tools/water-reachable-test.mjs
+          node tools/area.mjs avtovo tools/boat-test.mjs
+          node tools/area.mjs avtovo tools/boat-passage-test.mjs
+          node tools/area.mjs avtovo tools/area-garage-check.mjs
+          node tools/area.mjs avtovo tools/claims-draw-audit.mjs --strict
+
+  # Expensive city-wide regressions remain mandatory for PRs and manual full runs.
+  engine:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Moskovskaya landmarks, open gate bays, park water and mapped gardens
+        run: |
+          node tools/area.mjs semyonovsky tools/moscow-gate-passage-test.mjs
+          node tools/area.mjs moskovskaya tools/moscow-gate-passage-test.mjs
+          node tools/area.mjs moskovskaya tools/moskovskaya-landmarks-test.mjs
+          node tools/area.mjs moskovskaya tools/moskovskaya-soviets-test.mjs
+          node tools/area.mjs moskovskaya tools/moskovskaya-square-paving-data.mjs --check
+          node tools/area.mjs moskovskaya tools/moskovskaya-square-paving-test.mjs
+          node tools/area.mjs moskovskaya tools/strugatsky-square-test.mjs
+          node tools/area.mjs moskovskaya tools/moskovskaya-park-test.mjs --integrated
+      # HEAD exists in a shallow checkout. Current geographic invariants run in
+      # CI; conservation against the pre-expansion ref is also run manually at
+      # the authoring checkpoint with --baseline <ref>, before committing data.
+      - name: Moskovskaya expanded territory and preserved geographic contracts
+        run: node tools/area.mjs moskovskaya tools/moskovskaya-expansion-test.mjs --baseline HEAD
+      - name: Narvsky surveyed landmarks, open entrances, garage and connected water
+        run: |
+          node tools/area.mjs narvsky tools/narvsky-area-test.mjs
+          node tools/area.mjs narvsky tools/narvsky-constructivism-test.mjs
+          node tools/area.mjs narvsky tools/narvsky-height-test.mjs
+          node tools/area.mjs narvsky tools/area-garage-check.mjs
+          node tools/area.mjs narvsky tools/water-level-test.mjs
+      - name: Narvskaya karting in both venue areas and portable kart arrivals
+        run: |
+          node tools/area.mjs narvsky tools/narvskaya-karting-test.mjs
+          node tools/area.mjs kolomna tools/narvskaya-karting-test.mjs
+          node tools/each-live-area.mjs tools/handoff-kart-test.mjs
+      - name: Closed vegetation, supported quay fixtures and two-way natural banks
+        run: |
+          node tools/area.mjs moskovskaya tools/hedge-geometry-test.mjs
+          node tools/area.mjs vasilyevsky tools/hedge-geometry-test.mjs --academy
+          node tools/area.mjs moskovskaya tools/water-bank-topology-test.mjs
+          node tools/water-join-topology-test.mjs
+          node tools/each-area.mjs tools/water-level-test.mjs
+          node tools/area.mjs palace tools/boat-camera-test.mjs
+          node tools/area.mjs moskovskaya tools/natural-bank-test.mjs
+          node tools/area.mjs palace tools/natural-bank-test.mjs
+          node tools/area.mjs kolomna tools/natural-bank-test.mjs
+          node tools/area.mjs kolomna tools/natural-bank-overlap-test.mjs
+          node tools/area.mjs moskovskaya tools/quay-fixture-audit.mjs
+          node tools/area.mjs palace tools/quay-fixture-audit.mjs
+          node tools/area.mjs islands tools/quay-fixture-audit.mjs
+          node tools/area.mjs islands tools/yelagin-shore-test.mjs
+          node tools/area.mjs islands tools/yelagin-crossings-test.mjs
+          node tools/area.mjs islands tools/natural-bank-test.mjs
+          node tools/tree-instance-test.mjs
+      - name: Hook set of the North with the engine call sites (npm run hooks:all)
+        run: npm run hooks:all
+      - name: Tauride remake - the garden floor, the painted ground, the alleys (T3)
+        run: node tools/area.mjs north tools/tauride/ground-test.mjs
+      - name: Tauride remake - the ponds, the shores, the water mask (T4a)
+        run: node tools/area.mjs north tools/tauride/pond-test.mjs
+      - name: Tauride remake - the height harness self-check and the relief of the REAL built module (T2 / T4a)
+        run: |
+          node tools/area.mjs north tools/tauride-height-test.mjs
+          node tools/area.mjs north tools/tauride-height-test.mjs --model north --build landmarksTauride --assert-cars --no-selfcheck
+      - name: Inland bridge meshes stay within mapped infrastructure corridors
+        run: |
+          node tools/area.mjs moskovskaya tools/coastal-bridge-envelope-test.mjs
+          node tools/area.mjs narvsky tools/coastal-bridge-envelope-test.mjs
+      - name: Landmark claims are drawn by their owners and by nobody else (every real area)
+        run: node tools/each-area.mjs tools/claims-draw-audit.mjs
+      - name: Panorama details cannot hide missing or duplicate building shells
+        run: node tools/panorama-claims-test.mjs
+      - name: The places of the other area and the door gate (M7; every real area)
+        run: node tools/each-area.mjs tools/cross-places-test.mjs
+      - name: The knockable furniture of the North landmarks (M7)
+        run: node tools/area.mjs north tools/north-knock-test.mjs
+      - name: Coastal ship and physical bridge decks
+        run: |
+          node tools/area.mjs okrug65 tools/three-flagpoles-test.mjs
+          node tools/area.mjs okrug65 tools/okrug65-waterfront-test.mjs
+          node tools/area.mjs morskie-vorota tools/marine-data-bridges-test.mjs --engine
+          node tools/area.mjs okrug65 tools/marine-data-bridges-test.mjs --yacht
+          node tools/area.mjs islands tools/marine-data-bridges-test.mjs --yacht
+          node tools/area.mjs morskie-vorota tools/coastal-ship-test.mjs
+
+  deploy:
+    needs: [verify, smoke, engine]
+    # always() permits the deliberately skipped full engine job on a push.
+    # Failures/cancellation still block, and manual runs require full success.
+    if: >-
+      always() && !cancelled() && github.event_name != 'pull_request' &&
+      needs.verify.result == 'success' && needs.smoke.result == 'success' &&
+      (needs.engine.result == 'success' ||
+      (github.event_name == 'push' && needs.engine.result == 'skipped'))
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Assemble the site
+        run: |
+          mkdir dist
+          cp -r index.html src dist/
+          # the other area pages (north.html ...: generated by tools/gen-area-html.mjs, committed) when they exist: every root page that names its area
+          for f in *.html; do
+            if [ -f "$f" ] && grep -q '<html[^>]* data-area=' "$f"; then cp "$f" dist/; fi
+          done
+          cp manifest.webmanifest dist/      # add-to-home-screen (assets/icons/ travels with assets/)
+          mkdir -p dist/vendor/rapier
+          cp vendor/rapier/rapier.js vendor/rapier/LICENSE dist/vendor/rapier/
+          mkdir -p dist/vendor/fflate
+          cp vendor/fflate/fflate.module.js vendor/fflate/LICENSE dist/vendor/fflate/
+          cp LICENSE NOTICE.md README.md dist/
+          touch dist/.nojekyll
+          node tools/pages-assets.mjs
+      - name: Every deployed packed data export equals its source export
+        run: node --max-old-space-size=8192 tools/pages-data-pack-test.mjs --actual
+      - name: Every deployed Brotli bake expands to its source product
+        run: node --max-old-space-size=8192 tools/pages-bake-brotli-test.mjs --actual
+      - uses: actions/configure-pages@v5
+      - id: upload
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+          name: github-pages-${{ github.run_attempt }}
+      # The upload already returned the immutable artifact ID. Listing artifacts by
+      # name immediately after a large upload can return an empty list.
+      - id: deployment
+        name: Publish the uploaded Pages artifact
+        uses: actions/github-script@v8
+        env:
+          PAGES_ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
+        with:
+          script: |
+            const artifactId = Number(process.env.PAGES_ARTIFACT_ID);
+            if (!Number.isSafeInteger(artifactId) || artifactId <= 0) throw new Error('Missing Pages upload ID');
+            const route = '/repos/{owner}/{repo}/pages/deployments';
+            const {data} = await github.request('POST ' + route, {
+              ...context.repo, artifact_id: artifactId, pages_build_version: context.sha,
+              oidc_token: await core.getIDToken()
+            });
+            const deployment = {...context.repo, deployment_id: data.id || context.sha};
+            const endpoint = route + '/{deployment_id}';
+            const terminal = new Set(['deployment_failed', 'deployment_content_failed', 'deployment_perms_error',
+                                      'deployment_cancelled', 'deployment_lost']);
+            const deadline = Date.now() + 10 * 60 * 1000;
+            while (Date.now() < deadline) {
+              await new Promise(resolve => setTimeout(resolve, 10000));
+              let status;
+              try {
+                ({data: {status}} = await github.request('GET ' + endpoint, deployment));
+              } catch (error) {
+                if (error.status !== 404 && !(error.status >= 500)) throw error;
+                continue;
+              }
+              core.info('Pages deployment state: ' + status);
+              if (status === 'succeed') {
+                core.setOutput('page_url', data.page_url);
+                return;
+              }
+              if (terminal.has(status)) throw new Error('Pages reported ' + status);
+            }
+            await github.request('POST ' + endpoint + '/cancel', deployment);
+            throw new Error('Pages deployment timed out');
