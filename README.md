@@ -1,3 +1,2 @@
 # **n4spb Multiplayer mode**
-
-# Перед началом:
+**ВАЖНО**: Данный репозиторий представляет модификацию игры [n4spb (Need for Piter)](https://github.com/averkij/n4spb) 
