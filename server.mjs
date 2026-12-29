@@ -144,6 +144,14 @@ wss.on('connection', (ws) => {
         broadcast(me.room, { t: 'chat', id: me.id, name: me.name, text });
         break;
       }
+      case 'name': {          // an in-room rename: relayed so tags, the players list and chat follow
+        if (!me.room) return;
+        const name = safeName(msg.name);
+        if (!name || name === me.name) return;
+        me.name = name;
+        broadcast(me.room, { t: 'peerName', id: me.id, name });
+        break;
+      }
       case 'state': {          // the player's live pose: relayed to the room as-is (whitelisted fields)
         if (!me.room) return;
         const p = me.room.players.get(me.id);
@@ -161,9 +169,9 @@ wss.on('connection', (ws) => {
         const hostId = room.players.keys().next().value;
         if (msg.sub === 'start') {
           if (me.id !== hostId) { send(ws, { t: 'error', code: 'host', text: 'Гонку запускает создатель комнаты · Only the host can start the race' }); return; }
-          const route = String(msg.route || 'nevsky-sprint').replace(/[^a-z0-9-]/gi, '');
+          const route = String(msg.route || 'nevsky-sprint').replace(/[^a-z0-9-]/gi/, '');
           let cps = null;
-          if (Array.isArray(msg.cps)) {          // a client-generated route (a drag from the host's pose): relayed so every client lays the same checkpoints
+          if (Array.isArray(msg.cps)) {          // a client-generated route (a drag from the host's pose or a host-picked finish): relayed so every client lays the same checkpoints
             cps = msg.cps.filter((c) => Array.isArray(c) && c.length === 2 && Number.isFinite(+c[0]) && Number.isFinite(+c[1])).slice(0, 64).map((c) => [+c[0], +c[1]]);
             if (cps.length < 2) cps = null;
           }

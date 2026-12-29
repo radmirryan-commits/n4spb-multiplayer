@@ -9,7 +9,8 @@
 // UI: a "Сеть · Net" chip joins the #corner HUD buttons; ctx.ui.panel hosts the room panel (create / join by code / players / chat / race);
 // invite links look like https://host/strip.html?mp=AB12 and join automatically. Keys while the panel is open are ignored by the game (player.inputLock).
 //
-// MESSAGES (JSON over one WebSocket): client->server {t:'join'|'leave'|'state'|'chat'|'race'}, server->client {t:'welcome'|'peerJoin'|'peerLeave'|'peer'|'chat'|'race'|'wrongArea'|'full'|'error'}.
+// MESSAGES (JSON over one WebSocket): client->server {t:'join'|'leave'|'state'|'chat'|'name'|'race'}, server->client {t:'welcome'|'peerJoin'|'peerLeave'|'peer'|'peerName'|'chat'|'race'|'wrongArea'|'full'|'error'}.
+// 'name' renames a player in-room (everyone's tags and lists follow); race 'start' relays host-picked checkpoints so a custom "pick the finish on the map" race starts for EVERYONE.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createActor, animateActor } from '../world/character/actor.js';
@@ -86,6 +87,9 @@ export async function installMultiplayer(ctx, { player, params }) {
     body.noui #mprice { display: none !important; }
     #mpcount { position: fixed; inset: 0; z-index: 9; display: none; place-items: center; pointer-events: none;
       font: 900 clamp(64px, 16vw, 160px)/1 var(--round, "Rubik", sans-serif); color: #f2c14e; text-shadow: 0 4px 30px rgba(11,18,48,.8); letter-spacing: .04em; }
+    #mppick { position: fixed; top: calc(64px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 4; max-width: min(92vw, 560px); text-align: center;
+      color: #1c2a5a; background: var(--glass, rgba(247,240,225,.92)); border-left: 6px solid #7dff9b; border-radius: 10px; padding: 10px 16px; box-shadow: 0 6px 20px rgba(28,42,90,.18); }
+    body.noui #mppick { display: none !important; }
     select.mp-input { cursor: pointer; }
     `;
     document.head.append(st);
@@ -100,6 +104,7 @@ export async function installMultiplayer(ctx, { player, params }) {
   const S = {
     ws: null, id: null, code: null, roomArea: area, host: null, joined: false, connecting: false,
     name: (() => { try { return localStorage.getItem('piter.mp.name') || ''; } catch (e) { return ''; } })(),
+    guestName: 'Гость-' + (100 + Math.floor(Math.random() * 900)),   // a distinguishable default until the player types a real name
     hue: Math.floor(Math.random() * 360),
     peers: new Map(),           // id -> peer
     chat: [], race: null, t0: 0,
@@ -232,7 +237,7 @@ export async function installMultiplayer(ctx, { player, params }) {
     S.ws = ws;
     ws.onopen = () => {
       S.connecting = false; S.reconnect = 0;
-      ws.send(JSON.stringify({ t: 'join', room: S.code, area, name: S.name || 'Гость', hue: S.hue }));
+      ws.send(JSON.stringify({ t: 'join', room: S.code, area, name: S.name || S.guestName, hue: S.hue }));
     };
     ws.onclose = () => { S.connecting = false; if (S.ws === ws) S.ws = null; onDrop(); };
     ws.onerror = () => {};
@@ -242,6 +247,7 @@ export async function installMultiplayer(ctx, { player, params }) {
     };
   }
   function onDrop() {
+    endPickMode();
     for (const p of S.peers.values()) p.dispose();
     S.peers.clear(); S.joined = false;
     if (S.race && !S.race.done) hideRace();
@@ -252,6 +258,7 @@ export async function installMultiplayer(ctx, { player, params }) {
   }
   function leave(fully = true) {
     S.closedByUser = fully;
+    endPickMode();
     if (S.ws && S.joined) { try { S.ws.send(JSON.stringify({ t: 'leave' })); } catch (e) {} }
     S.code = null; S.host = null;
     for (const p of S.peers.values()) p.dispose();
@@ -272,6 +279,13 @@ export async function installMultiplayer(ctx, { player, params }) {
         try { sessionStorage.setItem('piter.mp.room', S.code); } catch (e) {}
         if (btn) btn.classList.add('on'), btn.textContent = `Сеть ${S.code}`;
         refreshPanel();
+        if (!S.name) setTimeout(() => {        // a player without a name (e.g. an invite-link auto-join): open the panel with the name field ready
+          if (!S.panelHandle && S.joined) {
+            openPanel();
+            const el = S.panelHandle && S.panelHandle.el.querySelector('#mprename');
+            if (el) { try { el.focus(); el.select(); } catch (e) {} }
+          }
+        }, 600);
         break;
       }
       case 'peerJoin':
@@ -291,6 +305,11 @@ export async function installMultiplayer(ctx, { player, params }) {
         let p = S.peers.get(m.id);
         if (!p) { p = new Peer({ id: m.id, name: m.name || ('Игрок ' + m.id.slice(-3)), hue: 0 }); S.peers.set(m.id, p); }
         p.applyState(m);
+        break;
+      }
+      case 'peerName': {          // an in-room rename: the tag and the players list follow
+        const p = S.peers.get(m.id);
+        if (p && m.name && m.name !== p.name) { p.name = m.name; try { p.tag.userData.draw(p.name); } catch (e) {} refreshPanel(); }
         break;
       }
       case 'chat': pushChat(m.name, m.text); break;
@@ -464,6 +483,97 @@ export async function installMultiplayer(ctx, { player, params }) {
     S.race = null;
   }
 
+  // ---------------------------------------------------------------- the host picks the race finish on the map (a custom race that then starts for EVERYONE)
+  let pick = null;                                   // pick = { hint, marker, mats, x, z, onCanvas, onKey }
+  const GROUND = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const raycaster = new THREE.Raycaster();
+
+  function startPickMode() {
+    if (!S.joined || !S.ws) { toast('Сначала войдите в комнату · Join a room first'); return; }
+    if (pick) endPickMode();
+    const canvas = ctx.renderer && ctx.renderer.domElement;
+    if (!canvas || !ctx.camera) { toast('Камера недоступна · No camera'); return; }
+    pick = { x: null, z: null, hint: null, marker: null, mats: [], onCanvas: null, onKey: null };
+    // the green finish column the clicks move around the map
+    const g = new THREE.Group();
+    const colMat = new THREE.MeshBasicMaterial({ color: 0x7dff9b, transparent: true, opacity: 0.38, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 120, 16, 1, true), colMat); col.position.y = 60;
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x7dff9b, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(CP_RADIUS, CP_RADIUS, 2, 40, 1, true), ringMat); ring.position.y = 1;
+    g.add(col, ring);
+    ctx.noOutline(g);
+    g.visible = false;
+    ctx.scene.add(g);
+    pick.marker = g; pick.mats = [colMat, ringMat];
+    // the hint bar: its buttons are clickable, every other click falls through to the canvas
+    const hint = document.createElement('div'); hint.id = 'mppick';
+    hint.innerHTML = `
+      <div class="mp-note"><b>🏁 Гонка: выберите финиш</b> · <b>Race: pick the finish</b><br>Клик по земле — поставить/передвинуть финиш. Enter — старт, Esc — отмена.<br>Click the ground to place or move the finish. Enter — start, Esc — cancel.</div>
+      <div class="mp-sub" id="mppickd" style="margin:8px 0">Финиш не выбран · No finish picked yet</div>
+      <div class="mp-flex" style="justify-content:center">
+        <button id="mppickgo" class="mp-btn gold" disabled>Погнали! · Start</button>
+        <button id="mppickno" class="mp-btn ghost">Отмена · Cancel</button>
+      </div>`;
+    document.body.append(hint);
+    pick.hint = hint;
+    hint.querySelector('#mppickgo').addEventListener('click', () => { if (pick && pick.x !== null) { const cps = pickedCps(); endPickMode(); launchCustomRace(cps); } });
+    hint.querySelector('#mppickno').addEventListener('click', () => endPickMode());
+    pick.onCanvas = (e) => {
+      if (!pick) return;
+      e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();      // capture: the click must not grab the pointer lock
+      const r = canvas.getBoundingClientRect();
+      const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1));
+      raycaster.setFromCamera(ndc, ctx.camera);
+      const pt = new THREE.Vector3();
+      if (!raycaster.ray.intersectPlane(GROUND, pt)) return;      // the camera looks at the sky: nothing to place
+      pick.x = +pt.x.toFixed(1); pick.z = +pt.z.toFixed(1);
+      g.visible = true; g.position.set(pick.x, 0, pick.z);
+      const me = ctx.drive && ctx.drive.active ? ctx.drive.car : player;
+      const d = Math.round(Math.hypot((me.x || me.pos.x) - pick.x, (me.z || me.pos.z) - pick.z));
+      const dd = hint.querySelector('#mppickd'); if (dd) dd.textContent = `Финиш: ~${d} м от вас · Finish ~${d} m from you`;
+      const go = hint.querySelector('#mppickgo'); if (go) go.disabled = false;
+    };
+    canvas.addEventListener('click', pick.onCanvas, true);
+    pick.onKey = (e) => {
+      if (!pick) return;
+      if (e.key === 'Escape') { e.stopPropagation(); endPickMode(); }
+      else if (e.key === 'Enter' && pick.x !== null) { e.stopPropagation(); const cps = pickedCps(); endPickMode(); launchCustomRace(cps); }
+    };
+    window.addEventListener('keydown', pick.onKey, true);
+    // a free cursor while picking: the game grabs the pointer on canvas clicks (player.requestLock) — stub it for the duration
+    try { if (player && typeof player.requestLock === 'function') { pick.savedLock = player.requestLock.bind(player); player.requestLock = () => {}; } } catch (e) {}
+    try { document.exitPointerLock && document.exitPointerLock(); } catch (e) {}
+    toast('Клик по земле — туда закончится гонка · Click the ground: the race ends there');
+  }
+
+  function endPickMode() {
+    if (!pick) return;
+    const p = pick; pick = null;
+    try { ctx.renderer && ctx.renderer.domElement.removeEventListener('click', p.onCanvas, true); } catch (e) {}
+    try { window.removeEventListener('keydown', p.onKey, true); } catch (e) {}
+    if (p.savedLock) { try { player.requestLock = p.savedLock; } catch (e) {} }      // give the pointer lock back to the game
+    if (p.hint) { try { p.hint.remove(); } catch (e) {} }
+    if (p.marker) { try { p.marker.parent && p.marker.parent.remove(p.marker); } catch (e) {} }
+    for (const m of p.mats) { try { m.dispose(); } catch (e) {} }
+  }
+
+  function pickedCps() {
+    // the start is the host's own pose (in a car or on foot), the finish is the clicked point; checkpoints interpolated every ~300 m
+    const me = ctx.drive && ctx.drive.active ? ctx.drive.car : player;
+    const x0 = me.x || me.pos.x, z0 = me.z || me.pos.z;
+    const fx = (pick ? pick.x : x0) - x0, fz = (pick ? pick.z : z0) - z0;
+    const len = Math.hypot(fx, fz);
+    const n = len < 60 ? 1 : Math.max(1, Math.min(12, Math.round(len / 300)));
+    const cps = [];
+    for (let i = 0; i <= n; i++) cps.push([+(x0 + (fx * i) / n).toFixed(0), +(z0 + (fz * i) / n).toFixed(0)]);
+    return cps;
+  }
+
+  function launchCustomRace(cps) {
+    try { S.ws && S.ws.send(JSON.stringify({ t: 'race', sub: 'start', route: 'custom', countdown: 6, cps })); } catch (e) {}
+    toast('Гонка для всех: встаём на старт · The race is on for everyone: to the grid');
+  }
+
   function raceTick(t) {
     const R = S.race; if (!R || !R.racing || R.finished || !R.t0) return;
     const me = ctx.drive && ctx.drive.active ? ctx.drive.car : player;
@@ -502,8 +612,8 @@ export async function installMultiplayer(ctx, { player, params }) {
       <div id="mpstatus" class="mp-sub"></div>`;
     }
     const routes = ROUTES[area] || [];
-    const routeOpts = routes.map((r, i) => `<option value="${r.id}">${htmlEsc(r.name)}</option>`).join('') + (routes.length ? '' : `<option value="drag">Гонка от меня · Drag from here (~1 км)</option>`);
-    const players = [{ id: S.id, name: S.name || 'Я', hue: S.hue, self: true }, ...[...S.peers.values()].map((p) => ({ id: p.id, name: p.name, hue: p.hue }))];
+    const routeOpts = `<option value="pick">🏁 Финиш на карте · Pick the finish on the map</option>` + routes.map((r) => `<option value="${r.id}">${htmlEsc(r.name)}</option>`).join('');
+    const players = [{ id: S.id, name: S.name || S.guestName, hue: S.hue, self: true }, ...[...S.peers.values()].map((p) => ({ id: p.id, name: p.name, hue: p.hue }))];
     const list = players.map((p) => `<div class="mp-row"><span class="mp-dot" style="color:${tagColor(p.hue)}; background:${tagColor(p.hue)}"></span><span class="mp-name">${htmlEsc(p.name)}${p.self ? ' <span class="mp-sub">(вы)</span>' : ''}</span><span class="mp-sub" style="margin-left:auto" data-peer="${p.id}"></span></div>`).join('');
     return `
       <div style="text-align:center; margin: 4px 0 10px"><span class="mp-roomcode">${htmlEsc(S.code)}</span>
@@ -511,9 +621,10 @@ export async function installMultiplayer(ctx, { player, params }) {
       <div class="mp-flex" style="justify-content:center"><button id="mpcopy" class="mp-btn ghost">Ссылка-приглашение · Invite link</button><button id="mpleave" class="mp-btn ghost">Выйти · Leave</button></div>
       <hr class="mp-hr">
       <div class="mp-rows">${list}</div>
+      <div class="mp-flex" style="margin-top:8px"><input id="mprename" class="mp-input grow" placeholder="Ваше имя · Your name" maxlength="24" value="${htmlEsc(S.name || S.guestName)}"><button id="mpsetname" class="mp-btn">Сменить · Rename</button></div>
       <hr class="mp-hr">
       <div class="mp-flex"><select id="mproute" class="mp-input grow">${routeOpts}</select><button id="mprace" class="mp-btn gold">Начать гонку · Race</button></div>
-      <div class="mp-note">Гонка: все садятся в машины, отсчёт 3-2-1, контрольные точки вдоль Невского. · Race: everyone gets a car, 3-2-1 countdown, checkpoints along the route.</div>
+      <div class="mp-note">Гонка: «Финиш на карте» — вы кликаете по земле, где закончится гонка, и она стартует сразу у ВСЕХ: все садятся в машины и едут от маяка к маяку. · Race: «Pick the finish» — you click the ground where the race ends, and it starts for EVERYONE at once.</div>
       <hr class="mp-hr">
       <div class="mp-flex"><input id="mpmsg" class="mp-input grow" placeholder="Сообщение · Message" maxlength="300"><button id="mpsend" class="mp-btn">➤</button></div>
       <div id="mpchat" class="mp-chat">${S.chat.map((c) => `<div><b>${htmlEsc(c.name)}:</b> ${htmlEsc(c.text)}</div>`).join('')}</div>`;
@@ -546,8 +657,11 @@ export async function installMultiplayer(ctx, { player, params }) {
         try { navigator.clipboard.writeText(link).then(() => toast('Ссылка скопирована · Link copied'), fallback); } catch (e) { fallback(); toast('Ссылка скопирована · Link copied'); }
       });
       on('mpleave', 'click', () => { leave(); });
+      on('mpsetname', 'click', applyName);
+      on('mprename', 'keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyName(); } });
       on('mprace', 'click', () => {
         const routeId = body.querySelector('#mproute').value;
+        if (routeId === 'pick') { S.panelHandle && S.panelHandle.close(); startPickMode(); return; }        // the host picks the finish on the map, the race then starts for everyone
         const r = routeFor(routeId);
         if (r) { try { S.ws.send(JSON.stringify({ t: 'race', sub: 'start', route: routeId, countdown: 6 })); } catch (e) {} }
         else {
@@ -563,7 +677,17 @@ export async function installMultiplayer(ctx, { player, params }) {
       on('mpsend', 'click', sendChat);
       on('mpmsg', 'keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendChat(); } });
     }
-    function readName() { const el = body.querySelector('#mpname'); return el ? el.value.slice(0, 24) : (S.name || 'Гость'); }
+    function readName() { const el = body.querySelector('#mpname'); return el ? el.value.slice(0, 24) : (S.name || S.guestName); }
+    function applyName() {        // an in-room rename: saved, sent to the server, everyone's tags and lists follow
+      const el = body.querySelector('#mprename'); if (!el) return;
+      const v = el.value.slice(0, 24).trim();
+      if (!v) { el.focus(); return; }
+      S.name = v;
+      try { localStorage.setItem('piter.mp.name', S.name); } catch (err) {}
+      try { S.ws && S.ws.send(JSON.stringify({ t: 'name', name: S.name })); } catch (err) {}
+      toast('Имя обновлено · Name updated');
+      refreshPanel();
+    }
     function setStatus(t) { const el = body.querySelector('#mpstatus'); if (el) el.textContent = t; }
     function sendChat() {
       const el = body.querySelector('#mpmsg'); if (!el) return;
