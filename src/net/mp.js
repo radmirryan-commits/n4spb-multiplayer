@@ -1,26 +1,36 @@
-// src/net/mp.js - the client half of the n4spb multiplayer: rooms of up to 5 players on one area page (the district the host plays),
-// see-each-other play, chat and street races. Server half: server.mjs (node server.mjs, WebSocket on the same port).
+// src/net/mp.js - the client half of the n4spb multiplayer: rooms of up to 50 players (the host picks the cap) on one area page
+// (the district the host plays), see-each-other play, chat, street races and 4 mini-games. Server half: server.mjs
+// (node server.mjs, WebSocket on the same port).
 //
 // HOW IT PLUGS IN: main.js installs this after the world build (ctx.drive, ctx.interact and the player all exist by then). Everything is optional and wrapped:
-// a failed or missing multiplayer never breaks the single-player game. The net state (10 Hz) carries the walker pose or the driven car pose; remote
-// players are drawn as full animated characters (the same GLB rigs as the local player, src/world/character) or as their own car model
-// (drive/cars), with name tags; races are checkpoint sprints relayed by the server, with a synced countdown, a start grid, live standings and results.
+// a failed or missing multiplayer never breaks the single-player game. The net state (10 Hz, a background tab throttles it to 1 Hz but keeps sending)
+// carries the walker pose or the driven car pose plus the character skin (char); remote players are drawn as full animated characters
+// (the same GLB rigs as the local player, src/world/character, chosen by the player's own skin and tinted by their hue) or as their own car model
+// (drive/cars, paint tinted by their hue), with name tags; races are checkpoint sprints (curated or host-picked-on-the-map) relayed by the server.
 //
-// UI: a "Сеть · Net" chip joins the #corner HUD buttons; ctx.ui.panel hosts the room panel (create / join by code / players / chat / race);
-// invite links look like https://host/strip.html?mp=AB12 and join automatically. Keys while the panel is open are ignored by the game (player.inputLock).
+// SKINS: each player's character choice (the game's character settings) is synced (join/state/'char'), so peers wear THE player's rig, and each
+// peer's clothes and car paint are tinted by their hue — no more identical players.
 //
-// MESSAGES (JSON over one WebSocket): client->server {t:'join'|'leave'|'state'|'chat'|'name'|'race'}, server->client {t:'welcome'|'peerJoin'|'peerLeave'|'peer'|'peerName'|'chat'|'race'|'wrongArea'|'full'|'error'}.
-// 'name' renames a player in-room (everyone's tags and lists follow); race 'start' relays host-picked checkpoints so a custom "pick the finish on the map" race starts for EVERYONE.
+// UI: a "Сеть · Net" chip joins the #corner HUD buttons; ctx.ui.panel hosts the room panel (create / join by code / players / race / games);
+// a separate "Чат · Chat" chip opens a floating chat window (messages pop up when it is closed); a "Карта · Map" chip toggles the street map,
+// and every peer, coin and beacon is drawn on the game's own minimap (core/minimap.js); invite links look like
+// https://host/strip.html?mp=AB12 and join automatically. Keys while the panel is open are ignored by the game (player.inputLock).
+//
+// MESSAGES (JSON over one WebSocket): client->server {t:'join'|'leave'|'state'|'chat'|'name'|'char'|'game'|'race'},
+// server->client {t:'welcome'|'peerJoin'|'peerLeave'|'peer'|'peerName'|'peerChar'|'chat'|'race'|'game'|'wrongArea'|'full'|'error'}.
+// 'name' renames a player in-room; 'char' switches their skin; game {tag|hide|coins|follow} is judged by the server from the live poses.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createActor, animateActor } from '../world/character/actor.js';
 import { createCarModel } from '../world/drive/model.js';
 
 const DEG = Math.PI / 180;
-const SEND_HZ = 10;                       // own state broadcasts per second
+const SEND_HZ = 10;                       // own state broadcasts per second (a background tab keeps sending at ~1 Hz)
 const NET_LERP = 10;                       // remote pose smoothing (1/s)
 const CP_RADIUS = 32;                      // m: passing this close to a checkpoint takes it
 const TAG_RANGE = 130;                     // m: name tags are readable within this
+const PEER_GHOST_MS = 25000;               // ms without updates: the peer is parked (hidden), NOT deleted (their tab is just in the background)
+const PEER_GONE_MS = 150000;              // ms without updates: only now the peer is really gone
 
 const CHAR_URLS = [
   new URL('../../assets/characters/man-jacket.glb', import.meta.url).href,
@@ -46,8 +56,18 @@ const ROUTES = {
   ],
 };
 
+// the 4 mini-games (the server is the referee: it sees everyone's live poses)
+const GAMES = [
+  { kind: 'tag', name: 'Салки · Tag' },
+  { kind: 'hide', name: 'Прятки · Hide & Seek' },
+  { kind: 'coins', name: 'Монеты · Coin rush' },
+  { kind: 'follow', name: 'Хвост · Follow me' },
+];
+
 const tagColor = (hue) => `hsl(${hue} 80% 62%)`;
 const htmlEsc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hashId = (id) => { let h = 0; for (const c of String(id || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+const fmtMMSS = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 // ---------------------------------------------------------------- install
 export async function installMultiplayer(ctx, { player, params }) {
@@ -56,13 +76,15 @@ export async function installMultiplayer(ctx, { player, params }) {
   const area = String(A.ID || 'strip');
   const $ = (id) => document.getElementById(id);
   const toast = (t) => { try { ctx.ui && ctx.ui.toast(t); } catch (e) {} };
+  const charIdx = () => { try { return (ctx.characters && Number(ctx.characters.index)) === 1 ? 1 : 0; } catch (e) { return 0; } };
 
-  // ---- styles + the HUD chip (added by script: no HTML page of the game is touched)
+  // ---- styles + the HUD chips (added by script: no HTML page of the game is touched)
   if (!$('mp-style')) {
     const st = document.createElement('style'); st.id = 'mp-style';
     st.textContent = `
     #mpbtn { min-width: 4em; text-align: center; }
     #mpbtn.on { background: #1c2a5a; color: #fff; }
+    #mpchatbtn.on { background: #1c2a5a; color: #fff; }
     .mp-roomcode { font: 900 26px/1.1 var(--round, "Rubik", sans-serif); letter-spacing: .12em; color: #1c2a5a; background: #f2c14e; border-radius: 8px; padding: 6px 14px; display: inline-block; user-select: all; }
     .mp-rows { margin: 10px 0; display: grid; gap: 8px; }
     .mp-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; background: rgba(28,42,90,.07); }
@@ -73,13 +95,12 @@ export async function installMultiplayer(ctx, { player, params }) {
     .mp-btn { min-height: 42px; padding: 0 18px; border: 0; border-radius: 6px; background: #1c2a5a; color: #fff; font: 600 14px/1 var(--sans, sans-serif); cursor: pointer; }
     .mp-btn.gold { background: #f2c14e; color: #0f1a44; }
     .mp-btn.ghost { background: rgba(28,42,90,.12); color: #1c2a5a; }
+    .mp-btn.small { min-height: 36px; padding: 0 10px; font-size: 13px; }
     .mp-btn:disabled { opacity: .45; cursor: default; }
     .mp-input { font: 500 15px var(--sans, sans-serif); padding: 9px 12px; border: 1px solid rgba(28,42,90,.35); border-radius: 6px; width: 100%; box-sizing: border-box; }
     .mp-flex { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .mp-flex > * { flex: 0 0 auto; }
     .mp-flex .grow { flex: 1 1 140px; }
-    .mp-chat { height: 150px; overflow-y: auto; border: 1px solid rgba(28,42,90,.2); border-radius: 8px; padding: 8px 10px; background: #fff; font-size: 13px; line-height: 1.5; margin-top: 6px; }
-    .mp-chat b { color: #1c2a5a; }
     .mp-hr { border: 0; border-top: 1px solid rgba(28,42,90,.15); margin: 14px 0; }
     #mprice { position: fixed; top: calc(64px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 4; display: none;
       font: 700 15px/1.4 var(--round, "Rubik", sans-serif); color: #1c2a5a; background: var(--glass, rgba(247,240,225,.9)); border-left: 6px solid #f2c14e;
@@ -90,30 +111,79 @@ export async function installMultiplayer(ctx, { player, params }) {
     #mppick { position: fixed; top: calc(64px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 4; max-width: min(92vw, 560px); text-align: center;
       color: #1c2a5a; background: var(--glass, rgba(247,240,225,.92)); border-left: 6px solid #7dff9b; border-radius: 10px; padding: 10px 16px; box-shadow: 0 6px 20px rgba(28,42,90,.18); }
     body.noui #mppick { display: none !important; }
+    #mpgamehud { position: fixed; top: calc(118px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 4; display: none; max-width: 92vw;
+      font: 700 15px/1.4 var(--round, "Rubik", sans-serif); color: #1c2a5a; background: var(--glass, rgba(247,240,225,.92)); border-left: 6px solid #7dff9b;
+      border-radius: 10px; padding: 8px 16px; box-shadow: 0 6px 20px rgba(28,42,90,.18); white-space: nowrap; }
+    body.noui #mpgamehud { display: none !important; }
+    #mpchatwin { position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 5; width: min(320px, calc(100vw - 36px)); height: min(360px, 58vh);
+      display: none; flex-direction: column; background: rgba(247,240,225,.97); border-radius: 12px; box-shadow: 0 12px 36px rgba(28,42,90,.3); border-left: 6px solid #1c2a5a; }
+    #mpchatwin.open { display: flex; }
+    .mp-cw-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 8px 14px; font: 700 15px var(--round, "Rubik", sans-serif); color: #1c2a5a; }
+    .mp-cw-head button { margin-left: auto; border: 0; background: rgba(28,42,90,.12); color: #1c2a5a; border-radius: 6px; min-width: 34px; min-height: 30px; cursor: pointer; font: 700 14px sans-serif; }
+    .mp-cw-list { flex: 1; overflow-y: auto; padding: 2px 14px 8px 14px; font-size: 13px; line-height: 1.55; color: #1c2a5a; }
+    .mp-cw-list b { color: #1c2a5a; }
+    .mp-cw-row { display: flex; gap: 8px; padding: 8px 10px; border-top: 1px solid rgba(28,42,90,.14); background: rgba(28,42,90,.03); }
     select.mp-input { cursor: pointer; }
     `;
     document.head.append(st);
   }
-  let btn = $('mpbtn');
-  if (!btn && $('corner')) {
-    btn = document.createElement('button'); btn.id = 'mpbtn'; btn.type = 'button'; btn.className = 'chip'; btn.textContent = 'Сеть · Net';
-    $('corner').append(btn);
+  function chip(id, label) {
+    let b = $(id);
+    if (!b && $('corner')) { b = document.createElement('button'); b.id = id; b.type = 'button'; b.className = 'chip'; b.textContent = label; $('corner').append(b); }
+    return b;
   }
+  const btn = chip('mpbtn', 'Сеть · Net');
+  const chatBtn = chip('mpchatbtn', 'Чат · Chat');
+  const mapBtn = chip('mpmapbtn', 'Карта · Map');
 
   // ---------------------------------------------------------------- state
   const S = {
-    ws: null, id: null, code: null, roomArea: area, host: null, joined: false, connecting: false,
+    ws: null, id: null, code: null, roomArea: area, host: null, joined: false, connecting: false, cap: 50,
     name: (() => { try { return localStorage.getItem('piter.mp.name') || ''; } catch (e) { return ''; } })(),
     guestName: 'Гость-' + (100 + Math.floor(Math.random() * 900)),   // a distinguishable default until the player types a real name
     hue: Math.floor(Math.random() * 360),
+    char: charIdx(),
     peers: new Map(),           // id -> peer
-    chat: [], race: null, t0: 0,
+    chat: [], race: null, game: null, t0: 0,
     lastSend: 0, reconnect: 0, panelHandle: null, closedByUser: false,
   };
   let templates = null;         // character GLBs, loaded in the background
   const loadingActors = (async () => {
     try { templates = await Promise.all(CHAR_URLS.map((u) => new GLTFLoader().loadAsync(u))); } catch (e) { console.warn('[mp] character rigs unavailable:', e.message); templates = null; }
   })();
+
+  // ---------------------------------------------------------------- per-player looks (no more identical players)
+  /** the peer's clothes get their player colour: cloned materials (the toon cache is shared) tinted toward their hue */
+  function tintActor(actor, hue) {
+    try {
+      const tint = new THREE.Color().setHSL((((hue % 360) + 360) % 360) / 360, .58, .5);
+      actor.visual.traverse((o) => {
+        if (!o.isMesh) return;
+        const single = !Array.isArray(o.material);
+        const mats = single ? [o.material] : o.material;
+        for (let i = 0; i < mats.length; i++) {
+          const m = mats[i];
+          if (!m || !m.isMaterial || !m.color) continue;
+          const c = m.clone();
+          c.color = m.color.clone().lerp(tint, .34);
+          c.name = (m.name || 'char') + '#mp';
+          if (single) o.material = c; else o.material[i] = c;
+        }
+      });
+    } catch (e) { /* never break the game over a tint */ }
+  }
+  /** the peer's car paint gets their player colour */
+  function tintCar(model, hue) {
+    try {
+      const b = model.body;
+      if (!b || !b.material || !b.material.color) return;
+      const tint = new THREE.Color().setHSL((((hue % 360) + 360) % 360) / 360, .68, .55);
+      const c = b.material.clone();
+      c.color = b.material.color.clone().lerp(tint, .38);
+      c.name = (b.material.name || 'body') + '#mp';
+      b.material = c;
+    } catch (e) { /* a shared material of an exotic model: leave the stock paint */ }
+  }
 
   // ---------------------------------------------------------------- peers rendering
   function makeTag(name, hue) {
@@ -138,7 +208,7 @@ export async function installMultiplayer(ctx, { player, params }) {
 
   class Peer {
     constructor(info) {
-      this.id = info.id; this.name = info.name; this.hue = info.hue ?? 0;
+      this.id = info.id; this.name = info.name; this.hue = info.hue ?? 0; this.char = info.char ?? 0;
       this.mode = 'hidden'; this.x = 0; this.y = 0; this.z = 0; this.yaw = 0; this.speed = 0;
       this.carId = null; this.pitch = 0; this.roll = 0; this.steer = 0; this.sa = 0; this.kmh = 0;
       this.brake = 0; this.boost = 0; this.anim = 'Idle';
@@ -151,8 +221,13 @@ export async function installMultiplayer(ctx, { player, params }) {
       await loadingActors;
       this.actorLoading = false;
       if (!templates || this.dead || this.actor) return;
-      const tpl = templates[this.hue % templates.length];
-      try { this.actor = createActor(tpl, ctx); this.actor.root.visible = false; } catch (e) { console.warn('[mp] peer actor failed:', e.message); }
+      const tpl = templates[this.char === 1 ? 1 : 0];          // the player's OWN skin, not a hue hash: everyone looks like themselves
+      try { this.actor = createActor(tpl, ctx); tintActor(this.actor, this.hue); this.actor.root.visible = false; } catch (e) { console.warn('[mp] peer actor failed:', e.message); }
+    }
+    disposeActor() {
+      if (!this.actor) return;
+      try { this.actor.root.parent && this.actor.root.parent.remove(this.actor.root); } catch (e) {}
+      this.actor = null;
     }
     buildCar() {
       const id = this.carId || 'coupe';
@@ -161,6 +236,7 @@ export async function installMultiplayer(ctx, { player, params }) {
       let def = null;
       try { const v = ctx.drive && (ctx.drive.vehicleById(id) || ctx.drive.vehicles.find((x) => x.id === id)); if (v && v.def && v.def.makeModel) def = v.def; } catch (e) {}
       try { this.carModel = def ? def.makeModel(ctx) : createCarModel(ctx); } catch (e) { console.warn('[mp] peer car model failed:', e.message); return; }
+      tintCar(this.carModel, this.hue);                        // their paint colour: same-model cars still read as different players
       this.carModelId = id;
       ctx.add(this.carModel.root);
     }
@@ -175,6 +251,7 @@ export async function installMultiplayer(ctx, { player, params }) {
       for (const k of ['x', 'y', 'z', 'yaw', 'speed', 'carId', 'pitch', 'roll', 'steer', 'sa', 'kmh', 'brake', 'boost', 'anim']) if (msg[k] !== undefined) this[k] = msg[k];
       if (msg.raceCp !== undefined) this.raceCp = msg.raceCp;
       if (msg.raceDone !== undefined) this.raceDone = msg.raceDone;
+      if (msg.char !== undefined && msg.char !== this.char) { this.char = msg.char === 1 ? 1 : 0; this.disposeActor(); }      // they switched skins: rebuild the rig
       if (this.rx === undefined || (wasMode === 'hidden') !== (this.mode === 'hidden')) this.snap = true;      // first sighting / re-appearing: land exactly, then smooth
       if (!this.actor && (this.mode === 'walk' || this.mode === 'fly')) this.buildActor();
       if (this.mode === 'car' && (!this.carModel || this.carModelId !== (this.carId || 'coupe'))) this.buildCar();
@@ -190,7 +267,8 @@ export async function installMultiplayer(ctx, { player, params }) {
       this.rz += (this.z - this.rz) * k;
       let dyaw = ((this.yaw - (this.ryaw ?? this.yaw) + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
       this.ryaw = (this.ryaw ?? this.yaw) + dyaw * k;
-      const visible = this.mode === 'walk' || this.mode === 'fly' || this.mode === 'car';
+      const silent = performance.now() - this.lastSeen;
+      const visible = (this.mode === 'walk' || this.mode === 'fly' || this.mode === 'car') && silent < PEER_GHOST_MS;      // a quiet peer is parked, not gone
       const dist = Math.hypot(this.rx - ctx.camera.position.x, this.rz - ctx.camera.position.z);
       if (this.actor) {
         this.actor.root.visible = visible && this.mode !== 'car';
@@ -221,12 +299,10 @@ export async function installMultiplayer(ctx, { player, params }) {
     dispose() {
       this.dead = true;
       this.disposeCar();
-      if (this.actor) { try { this.actor.root.parent && this.actor.root.parent.remove(this.actor.root); } catch (e) {} this.actor = null; }
+      this.disposeActor();
       try { this.tag.parent && this.tag.parent.remove(this.tag); this.tag.material.map.dispose(); this.tag.material.dispose(); } catch (e) {}
     }
   }
-
-  function peersSorted() { return [...S.peers.values()].sort((a, b) => a.id < b.id ? -1 : 1); }
 
   // ---------------------------------------------------------------- net
   const wsUrl = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
@@ -237,7 +313,7 @@ export async function installMultiplayer(ctx, { player, params }) {
     S.ws = ws;
     ws.onopen = () => {
       S.connecting = false; S.reconnect = 0;
-      ws.send(JSON.stringify({ t: 'join', room: S.code, area, name: S.name || S.guestName, hue: S.hue }));
+      ws.send(JSON.stringify({ t: 'join', room: S.code, area, name: S.name || S.guestName, hue: S.hue, char: S.char, cap: S.cap }));
     };
     ws.onclose = () => { S.connecting = false; if (S.ws === ws) S.ws = null; onDrop(); };
     ws.onerror = () => {};
@@ -252,8 +328,10 @@ export async function installMultiplayer(ctx, { player, params }) {
     S.peers.clear(); S.joined = false;
     if (S.race && !S.race.done) hideRace();
     S.race = null;
+    clearGame();
     if (!S.closedByUser && S.reconnect < 4) { S.reconnect++; toast('Связь потеряна, переподключаемся… · Connection lost, reconnecting…'); setTimeout(connect, 2000); }
     else if (!S.closedByUser) toast('Сеть недоступна · The server is unreachable');
+    refreshChatChip();
     refreshPanel();
   }
   function leave(fully = true) {
@@ -265,19 +343,24 @@ export async function installMultiplayer(ctx, { player, params }) {
     S.peers.clear();
     if (S.race) hideRace();
     S.race = null; S.joined = false; S.chat.length = 0;
+    clearGame();
+    closeChatWin();
     if (fully && S.ws) { try { S.ws.close(); } catch (e) {} S.ws = null; }
     S.closedByUser = false;
+    refreshChatChip();
     refreshPanel();
   }
 
   function onMessage(m) {
     switch (m.t) {
       case 'welcome': {
-        S.id = m.id; S.code = m.room; S.area = m.area; S.host = m.host; S.joined = true;
+        S.id = m.id; S.code = m.room; S.area = m.area; S.host = m.host; S.cap = m.cap || 50; S.joined = true;
         for (const p of (m.peers || [])) if (p.id !== S.id) S.peers.set(p.id, new Peer(p));
-        toast(`Комната ${S.code}: ${S.peers.size + 1} игр. · Room ${S.code}: ${S.peers.size + 1} in game`);
+        toast(`Комната ${S.code}: ${S.peers.size + 1} игр. (до ${S.cap}) · Room ${S.code}: ${S.peers.size + 1} in game`);
         try { sessionStorage.setItem('piter.mp.room', S.code); } catch (e) {}
         if (btn) btn.classList.add('on'), btn.textContent = `Сеть ${S.code}`;
+        if (m.game) { S.game = m.game; buildGameVisuals(); }      // a game was already running: catch up
+        refreshChatChip();
         refreshPanel();
         if (!S.name) setTimeout(() => {        // a player without a name (e.g. an invite-link auto-join): open the panel with the name field ready
           if (!S.panelHandle && S.joined) {
@@ -303,13 +386,18 @@ export async function installMultiplayer(ctx, { player, params }) {
       }
       case 'peer': {
         let p = S.peers.get(m.id);
-        if (!p) { p = new Peer({ id: m.id, name: m.name || ('Игрок ' + m.id.slice(-3)), hue: 0 }); S.peers.set(m.id, p); }
+        if (!p) { p = new Peer({ id: m.id, name: m.name || ('Игрок ' + m.id.slice(-3)), hue: 0, char: m.char }); S.peers.set(m.id, p); }
         p.applyState(m);
         break;
       }
       case 'peerName': {          // an in-room rename: the tag and the players list follow
         const p = S.peers.get(m.id);
         if (p && m.name && m.name !== p.name) { p.name = m.name; try { p.tag.userData.draw(p.name); } catch (e) {} refreshPanel(); }
+        break;
+      }
+      case 'peerChar': {          // they switched their skin: rebuild the rig
+        const p = S.peers.get(m.id);
+        if (p) { p.char = m.char === 1 ? 1 : 0; p.disposeActor(); }
         break;
       }
       case 'chat': pushChat(m.name, m.text); break;
@@ -321,24 +409,77 @@ export async function installMultiplayer(ctx, { player, params }) {
         setTimeout(() => { location.href = u.pathname + '?mp=' + (S.code || ''); }, 900);
         break;
       }
-      case 'full': toast('Комната заполнена (максимум 5) · The room is full (max 5)'); S.code = null; refreshPanel(); break;
+      case 'full': toast(`Комната заполнена (максимум ${m.max || S.cap}) · The room is full (max ${m.max || S.cap})`); S.code = null; refreshPanel(); break;
       case 'error': toast(m.text || 'Ошибка сети'); break;
       case 'race': onRace(m); break;
+      case 'game': onGame(m); break;
       default: break;
     }
   }
 
+  // ---------------------------------------------------------------- chat (its own floating window + popups)
+  let chatWin = null;
+  function buildChatWin() {
+    if (chatWin) return chatWin;
+    const w = document.createElement('div'); w.id = 'mpchatwin';
+    w.innerHTML = `
+      <div class="mp-cw-head">💬 Чат · Chat<button type="button" id="mpcwclose" title="Закрыть">✕</button></div>
+      <div class="mp-cw-list" id="mpcwlist"></div>
+      <div class="mp-cw-row"><input id="mpcwmsg" class="mp-input grow" placeholder="Сообщение · Message" maxlength="300"><button id="mpcwsend" class="mp-btn small">➤</button></div>`;
+    document.body.append(w);
+    w.querySelector('#mpcwclose').addEventListener('click', closeChatWin);
+    w.querySelector('#mpcwsend').addEventListener('click', sendChat);
+    const input = w.querySelector('#mpcwmsg');
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendChat(); } e.stopPropagation(); });
+    input.addEventListener('keyup', (e) => e.stopPropagation());
+    input.addEventListener('focus', () => { player.inputLock++; try { document.exitPointerLock(); } catch (e) {} });
+    input.addEventListener('blur', () => { player.inputLock = Math.max(0, player.inputLock - 1); });
+    chatWin = w;
+    return w;
+  }
+  function openChatWin() {
+    const w = buildChatWin();
+    w.classList.add('open');
+    renderChatList();
+    refreshChatChip();
+    try { w.querySelector('#mpcwmsg').focus(); } catch (e) {}
+  }
+  function closeChatWin() {
+    if (!chatWin) return;
+    chatWin.classList.remove('open');
+    refreshChatChip();
+  }
+  function toggleChatWin() {
+    if (S.joined) { chatWin && chatWin.classList.contains('open') ? closeChatWin() : openChatWin(); }
+    else openPanel();
+  }
+  function refreshChatChip() { if (chatBtn) chatBtn.classList.toggle('on', !!(chatWin && chatWin.classList.contains('open'))); }
+  function renderChatList() {
+    if (!chatWin) return;
+    const list = chatWin.querySelector('#mpcwlist');
+    if (!list) return;
+    list.innerHTML = S.chat.map((c) => `<div><b>${htmlEsc(c.name)}:</b> ${htmlEsc(c.text)}</div>`).join('');
+    list.scrollTop = list.scrollHeight;
+  }
   function pushChat(name, text) {
     S.chat.push({ name, text });
-    if (S.chat.length > 60) S.chat.shift();
-    const el = $('mpchat');
-    if (el) { const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 30; el.insertAdjacentHTML('beforeend', `<div><b>${htmlEsc(name)}:</b> ${htmlEsc(text)}</div>`); if (atEnd) el.scrollTop = el.scrollHeight; }
+    if (S.chat.length > 80) S.chat.shift();
+    if (chatWin && chatWin.classList.contains('open')) renderChatList();
+    else toast(`💬 ${name}: ${text}`);        // the window is closed: the message pops up
   }
+  function sendChat() {
+    if (!chatWin) return;
+    const el = chatWin.querySelector('#mpcwmsg'); if (!el) return;
+    const text = el.value.trim().slice(0, 300); if (!text) return;
+    el.value = '';
+    try { S.ws && S.ws.send(JSON.stringify({ t: 'chat', text })); } catch (e) {}
+  }
+  if (chatBtn) chatBtn.addEventListener('click', toggleChatWin);
 
-  // ---------------------------------------------------------------- own state (10 Hz)
+  // ---------------------------------------------------------------- own state (10 Hz, sent from a timer: a background tab keeps the player visible instead of vanishing)
   function collectState() {
     if (!S.joined) return null;
-    const st = { t: 'state' };
+    const st = { t: 'state', char: S.char };
     if (ctx.drive && ctx.drive.active) {
       const car = ctx.drive.car, v = ctx.drive.vehicle;
       st.mode = 'car'; st.carId = v && v.id ? v.id : 'coupe';
@@ -358,6 +499,18 @@ export async function installMultiplayer(ctx, { player, params }) {
     if (S.race && S.race.racing) { st.raceCp = S.race.cp; st.raceDone = S.race.finished ? 1 : 0; }
     return st;
   }
+  let keepaliveN = 0;
+  const sendTimer = setInterval(() => {
+    if (!S.joined || !S.ws || S.ws.readyState !== 1) return;
+    const st = collectState();
+    if (st) { try { S.ws.send(JSON.stringify(st)); } catch (e) {} }
+    const ch = charIdx();
+    if (ch !== S.char) {          // the player switched their skin (the game's character settings): tell the room
+      S.char = ch;
+      try { S.ws.send(JSON.stringify({ t: 'char', char: ch })); } catch (e) {}
+    }
+    if (++keepaliveN % 100 === 0) { try { S.ws.send(JSON.stringify({ t: 'ping', n: keepaliveN })); } catch (e) {} }      // every ~10 s: keeps idle NATs open
+  }, Math.round(1000 / SEND_HZ));
 
   // ---------------------------------------------------------------- race
   function routeFor(id) { return ROUTES[area]?.find((r) => r.id === id) || null; }
@@ -417,7 +570,13 @@ export async function installMultiplayer(ctx, { player, params }) {
     const slot = gridFor(R.cps, players.length)[Math.max(0, idx)];
     let placed = false;
     if (ctx.drive) {
-      if (!ctx.drive.active) { try { ctx.drive.enter(); } catch (e) {} }
+      if (!ctx.drive.active) {
+        // everyone gets a car on the grid — but each player their OWN distinct vehicle (a stable pick by player id),
+        // so a 10-player race is 10 different cars, not a parking lot of clones
+        let pick = null;
+        try { const fleet = ctx.drive.fleet || []; if (fleet.length) pick = fleet[hashId(S.id) % fleet.length]; } catch (e) {}
+        try { pick ? ctx.drive.enter(pick) : ctx.drive.enter(); } catch (e) {}
+      }
       if (ctx.drive.active) { placed = ctx.drive.place(slot.x, slot.z, slot.yawDeg) !== false; }
     }
     if (placed) {
@@ -599,35 +758,243 @@ export async function installMultiplayer(ctx, { player, params }) {
     refreshRaceHud();
   }
 
+  // ---------------------------------------------------------------- mini-games (Салки / Прятки / Монеты / Хвост)
+  const gameNames = { tag: 'Салки · Tag', hide: 'Прятки · Hide & Seek', coins: 'Охота за монетами · Coin rush', follow: 'Хвост · Follow the leader' };
+  let gameHud = $('mpgamehud');
+  if (!gameHud) { gameHud = document.createElement('div'); gameHud.id = 'mpgamehud'; gameHud.className = 'hud'; document.body.append(gameHud); }
+
+  function onGame(m) {
+    if (m.sub === 'start') {
+      clearGameVisuals(); S.game = null;          // a fresh game never inherits another kind's fields
+      S.game = { ...m, sub: undefined, t: undefined };
+      delete S.game.sub; delete S.game.t;
+      buildGameVisuals(); toast(`🎮 ${gameNames[m.kind] || 'Игра'} — пошли!`); refreshPanel();
+    } else if (m.sub === 'state') {
+      if (!S.game) return;
+      S.game = { ...S.game, ...m, sub: undefined, t: undefined };
+      delete S.game.sub; delete S.game.t;
+    } else if (m.sub === 'event') applyGameEvent(m);
+    else if (m.sub === 'results') { showGameResults(m); clearGame(); }
+    else if (m.sub === 'stop') { toast('Игра остановлена · The game is stopped'); clearGame(); }
+  }
+
+  function applyGameEvent(m) {
+    const g = S.game; if (!g) return;
+    if (m.e === 'tag') { g.it = m.to && m.to.id; g.scores = m.scores || g.scores; toast(`🖐 ${m.from && m.from.name} осалил ${m.to && m.to.name}!`); }
+    else if (m.e === 'caught') { if (g.caught) g.caught.push(m.id); toast(`👀 ${m.name} найден(а) ${m.by ? 'игроком ' + m.by : ''}!`); }
+    else if (m.e === 'seek') { g.phase = 'seek'; toast('🔍 Время вышло — ищем! · Seek!'); }
+    else if (m.e === 'coin') { if (g.taken && m.i !== undefined) g.taken[m.i] = 1; g.scores = m.scores || g.scores; toast(`🪙 ${m.name}: монета! (осталось ${m.left})`); hideCoinMesh(m.i); }
+    else if (m.e === 'out') { if (g.out) g.out.push(m.id); toast(`💨 ${m.name} отстал(а) — выбывает!`); }
+    refreshPanel();
+  }
+
+  // the coins of 'coins' and the it/leader rings of 'tag'/'follow'
+  function buildGameVisuals() {
+    clearGameVisuals();
+    const g = S.game; if (!g) return;
+    if (g.kind === 'coins' && Array.isArray(g.coins)) {
+      const geo = new THREE.OctahedronGeometry(1.15);
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffd257, toneMapped: false });
+      S.gameCoins = g.coins.map(() => {
+        const mesh = new THREE.Mesh(geo, mat);
+        ctx.noOutline(mesh);
+        ctx.scene.add(mesh);
+        return mesh;
+      });
+      syncCoins();
+    }
+    if (g.kind === 'tag' || g.kind === 'follow') {
+      const mk = (color) => {
+        const ring = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.3, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .85, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }));
+        ring.rotation.x = -Math.PI / 2; ring.position.y = .08;
+        ctx.noOutline(ring);
+        ctx.scene.add(ring);
+        return ring;
+      };
+      S.gameItRing = mk(0xff4d57);
+      S.gameLeaderRing = mk(0x4da3ff);
+    }
+  }
+  function syncCoins() {
+    const g = S.game; if (!g || !S.gameCoins) return;
+    for (let i = 0; i < S.gameCoins.length; i++) {
+      const c = g.coins[i], taken = g.taken && g.taken[i];
+      S.gameCoins[i].position.set(c[0], 2.4 + Math.sin(i * 3) * .2, c[1]);
+      S.gameCoins[i].visible = !taken;
+    }
+  }
+  function hideCoinMesh(i) { if (S.gameCoins && S.gameCoins[i]) S.gameCoins[i].visible = false; }
+  function clearGameVisuals() {
+    if (S.gameCoins) { for (const m of S.gameCoins) { try { m.parent && m.parent.remove(m); } catch (e) {} } S.gameCoins = null; }
+    for (const k of ['gameItRing', 'gameLeaderRing']) { if (S[k]) { try { S[k].parent && S[k].parent.remove(S[k]); } catch (e) {} S[k] = null; } }
+  }
+  function clearGame() { clearGameVisuals(); S.game = null; if (gameHud) gameHud.style.display = 'none'; refreshPanel(); }
+
+  function showGameResults(m) {
+    if (!m.standings || !m.standings.length) return;
+    const rows = m.standings.map((s, i) => `<div class="mp-row"><span class="mp-sub">${s.place || i + 1}.</span><span class="mp-dot" style="color:${tagColor(s.hue || 0)}; background:${tagColor(s.hue || 0)}"></span><b>${htmlEsc(s.name)}</b><span class="mp-sub" style="margin-left:auto">${s.note ? htmlEsc(s.note) : ((s.score || 0) + (m.kind === 'coins' ? ' 🪙' : m.kind === 'tag' ? ' 🖐' : ''))}</span></div>`).join('');
+    const el = document.createElement('div');
+    el.innerHTML = `<div class="mp-note">Результаты · Results: ${gameNames[m.kind] || ''}</div><div class="mp-rows">${rows}</div>`;
+    try { ctx.ui.panel(el, { title: 'Игра · Game' }); } catch (e) {}
+  }
+
+  function peerNameById(id) {
+    if (id === S.id) return S.name || S.guestName;
+    const p = S.peers.get(id);
+    return p ? p.name : '…';
+  }
+  function playerWorldPos() {
+    const me = ctx.drive && ctx.drive.active ? ctx.drive.car : player;
+    return { x: me.x || me.pos.x, z: me.z || me.pos.z, visible: true };
+  }
+
+  let gameHudT = 0;
+  function gameTick(dt) {
+    const g = S.game; if (!g) return;
+    // spin the coins
+    if (S.gameCoins) for (const m of S.gameCoins) if (m.visible) m.rotation.y += dt * 2.2, m.position.y = 2.4 + Math.sin(performance.now() / 400 + m.position.x) * .3;
+    // the rings under the "it" of tag and the leader of follow
+    const ringFor = (id, ring) => {
+      if (!ring) return;
+      let x = null, z = null, vis = false;
+      if (id === S.id) { const w = playerWorldPos(); x = w.x; z = w.z; vis = true; }
+      else { const p = S.peers.get(id); if (p) { x = p.rx; z = p.rz; vis = p.mode !== 'hidden'; } }
+      ring.visible = !!x && vis;
+      if (ring.visible) ring.position.set(x, .08, z);
+    };
+    ringFor(g.kind === 'tag' ? g.it : null, S.gameItRing);
+    ringFor(g.kind === 'follow' ? g.leader : null, S.gameLeaderRing);
+    // the HUD, ~4 times a second
+    gameHudT -= dt;
+    if (gameHudT > 0 || !gameHud) return;
+    gameHudT = .25;
+    const left = fmtMMSS((g.endsAt || 0) - Date.now());
+    let text = '';
+    if (g.kind === 'tag') {
+      const mine = (g.scores && g.scores[S.id]) || 0;
+      text = `🖐 Салки — водит ${peerNameById(g.it)} · осаль его! · вы: ${mine} 🖐 · ${left}`;
+      if (g.it === S.id) text = `🖐 Салки — ВЫ ВОДИТЕ! догоните кого-нибудь · вы: ${mine} 🖐 · ${left}`;
+    } else if (g.kind === 'hide') {
+      if (g.phase === 'hide') text = `🙈 Прятки — прячьтесь! ищущий: ${peerNameById(g.seeker)} · ${fmtMMSS((g.hideUntil || 0) - Date.now())}`;
+      else text = `👀 Прятки — ${peerNameById(g.seeker)} ищет · найдено ${(g.caught || []).length} · ${left}`;
+    } else if (g.kind === 'coins') {
+      const mine = (g.scores && g.scores[S.id]) || 0;
+      const leftCoins = (g.coins || []).length - (g.taken || []).filter(Boolean).length;
+      text = `🪙 Монеты — у вас ${mine} · осталось ${leftCoins} · ${left}`;
+    } else if (g.kind === 'follow') {
+      const L = g.leader && (g.leader === S.id ? playerWorldPos() : (p => p ? { x: p.x, z: p.z } : null)(S.peers.get(g.leader)));
+      const me = playerWorldPos();
+      const d = L ? Math.round(Math.hypot(L.x - me.x, L.z - me.z)) : 0;
+      text = `🚩 Хвост — за ${peerNameById(g.leader)} · вы в ${d} м ${d > 45 ? '— БЛИЖЕ!' : ''} · ${left}`;
+    }
+    gameHud.style.display = 'block';
+    gameHud.textContent = text;
+  }
+
+  // ---------------------------------------------------------------- the map: peers / coins / beacons on the game's own street map (core/minimap.js)
+  function installMapOverlay() {
+    const mm = ctx.minimap;
+    if (!mm || !mm.canvas || typeof mm.update !== 'function' || mm.__mpPatched) return;
+    mm.__mpPatched = true;
+    const orig = mm.update.bind(mm);
+    const c = mm.canvas.getContext('2d');
+    mm.update = (s, dt) => {
+      orig(s, dt);
+      try { drawOnMap(s); } catch (e) { /* the map stays intact */ }
+    };
+    function drawOnMap(s) {
+      const W = mm.canvas.width, half = (mm.diam || 300) / 2;
+      if (!half) return;
+      const zpp = W / (half * 2), rot = s.yaw - Math.PI, cr = Math.cos(rot), sr = Math.sin(rot);
+      const toScreen = (wx, wz) => {
+        const dx = wx - s.x, dz = wz - s.z;
+        return [W / 2 + (dx * cr - dz * sr) * zpp, W / 2 + (dx * sr + dz * cr) * zpp];
+      };
+      c.save();
+      c.beginPath(); c.arc(W / 2, W / 2, W / 2 - 4, 0, 6.2832); c.clip();
+      // the race beacon
+      if (S.race && S.beacon && S.beacon.visible) {
+        const [x, y] = toScreen(S.beacon.position.x, S.beacon.position.z);
+        c.fillStyle = '#ffd257'; c.beginPath(); c.arc(x, y, 9, 0, 6.2832); c.fill();
+      }
+      // the coins of the coin game
+      if (S.game && S.game.kind === 'coins' && S.gameCoins) {
+        for (let i = 0; i < S.game.coins.length; i++) {
+          if (S.game.taken && S.game.taken[i]) continue;
+          const [x, y] = toScreen(S.game.coins[i][0], S.game.coins[i][1]);
+          c.fillStyle = '#ffd257'; c.strokeStyle = '#7a5a00'; c.lineWidth = 2;
+          c.beginPath(); c.arc(x, y, 7, 0, 6.2832); c.fill(); c.stroke();
+        }
+      }
+      // the peers: a dot + a short name
+      c.font = '700 17px "Rubik", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.lineWidth = 3; c.strokeStyle = 'rgba(11,18,48,.85)';
+      for (const p of S.peers.values()) {
+        if (p.mode === 'hidden' || p.rx === undefined) continue;
+        const [x, y] = toScreen(p.rx, p.rz);
+        const col = tagColor(p.hue);
+        c.fillStyle = col;
+        c.beginPath(); c.arc(x, y, 8, 0, 6.2832); c.fill();
+        c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke();
+        const nm = String(p.name || '').split(' ')[0].slice(0, 9);
+        c.lineWidth = 3; c.strokeStyle = 'rgba(11,18,48,.85)';
+        c.strokeText(nm, x, y - 16); c.fillStyle = col; c.fillText(nm, x, y - 16);
+      }
+      c.restore();
+    }
+  }
+  installMapOverlay();
+  if (mapBtn) mapBtn.addEventListener('click', () => {
+    const mm = ctx.minimap;
+    if (mm && typeof mm.setActive === 'function') { mm.setActive(!!(mm.root && mm.root.classList.contains('off'))); }      // off -> on, on -> off
+    else toast('Карта недоступна · No map');
+  });
+
+  // ---------------------------------------------------------------- a touch more realism: filmic tone mapping + the screen's real resolution
+  function beautify() {
+    try {
+      const r = ctx.renderer;
+      if (!r) return;
+      if ((window.devicePixelRatio || 1) > 1) r.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+      if (!params.has('toon')) { r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; }
+    } catch (e) { /* the game keeps its own look */ }
+  }
+  beautify();
+
   // ---------------------------------------------------------------- room panel
   function panelTemplate() {
     if (!S.joined) {
+      const caps = [5, 10, 20, 30, 50];
       return `
-      <div class="mp-note">Онлайн-комнаты до 5 игроков: гуляйте и гоняйтесь вместе в одном районе.<br>Online rooms of up to 5 players: walk and race together in one district.</div>
+      <div class="mp-note">Онлайн-комнаты до 50 игроков: гуляйте, гоняйтесь и играйте вместе в одном районе.<br>Online rooms of up to 50 players: walk, race and play together in one district.</div>
       <div class="mp-flex" style="margin-top:10px"><input id="mpname" class="mp-input grow" placeholder="Ваше имя · Your name" maxlength="24" value="${htmlEsc(S.name)}"></div>
       <div class="mp-rows">
-        <div class="mp-flex"><button id="mpcreate" class="mp-btn gold">Создать комнату · Create room</button></div>
+        <div class="mp-flex"><button id="mpcreate" class="mp-btn gold">Создать комнату · Create room</button>
+          <select id="mpcap" class="mp-input" title="Максимальное число игроков · The player cap">${caps.map((n) => `<option value="${n}" ${n === (S.cap || 50) ? 'selected' : ''}>до ${n}</option>`).join('')}</select></div>
         <div class="mp-flex"><input id="mpcode" class="mp-input grow" placeholder="Код комнаты · Room code" maxlength="8" autocapitalize="characters" style="text-transform:uppercase"><button id="mpjoin" class="mp-btn">Войти · Join</button></div>
       </div>
+      <div class="mp-note">«до N» — лимит игроков комнаты (глобальный максимум 50). Чат — кнопка «Чат» справа вверху.</div>
       <div id="mpstatus" class="mp-sub"></div>`;
     }
     const routes = ROUTES[area] || [];
     const routeOpts = `<option value="pick">🏁 Финиш на карте · Pick the finish on the map</option>` + routes.map((r) => `<option value="${r.id}">${htmlEsc(r.name)}</option>`).join('');
     const players = [{ id: S.id, name: S.name || S.guestName, hue: S.hue, self: true }, ...[...S.peers.values()].map((p) => ({ id: p.id, name: p.name, hue: p.hue }))];
     const list = players.map((p) => `<div class="mp-row"><span class="mp-dot" style="color:${tagColor(p.hue)}; background:${tagColor(p.hue)}"></span><span class="mp-name">${htmlEsc(p.name)}${p.self ? ' <span class="mp-sub">(вы)</span>' : ''}</span><span class="mp-sub" style="margin-left:auto" data-peer="${p.id}"></span></div>`).join('');
+    const isHost = S.host === S.id;
+    const gameBtns = GAMES.map((g) => `<button class="mp-btn small" data-game="${g.kind}" ${isHost ? '' : 'disabled'} title="${isHost ? '' : 'Игры запускает создатель комнаты · Only the host starts games'}">${g.name}</button>`).join('');
     return `
       <div style="text-align:center; margin: 4px 0 10px"><span class="mp-roomcode">${htmlEsc(S.code)}</span>
-      <div class="mp-sub">Код комнаты · Room code — ${players.length}/5 игроков · players</div></div>
+      <div class="mp-sub">Код комнаты · Room code — ${players.length}/${S.cap || 50} игроков · players</div></div>
       <div class="mp-flex" style="justify-content:center"><button id="mpcopy" class="mp-btn ghost">Ссылка-приглашение · Invite link</button><button id="mpleave" class="mp-btn ghost">Выйти · Leave</button></div>
       <hr class="mp-hr">
       <div class="mp-rows">${list}</div>
       <div class="mp-flex" style="margin-top:8px"><input id="mprename" class="mp-input grow" placeholder="Ваше имя · Your name" maxlength="24" value="${htmlEsc(S.name || S.guestName)}"><button id="mpsetname" class="mp-btn">Сменить · Rename</button></div>
       <hr class="mp-hr">
       <div class="mp-flex"><select id="mproute" class="mp-input grow">${routeOpts}</select><button id="mprace" class="mp-btn gold">Начать гонку · Race</button></div>
-      <div class="mp-note">Гонка: «Финиш на карте» — вы кликаете по земле, где закончится гонка, и она стартует сразу у ВСЕХ: все садятся в машины и едут от маяка к маяку. · Race: «Pick the finish» — you click the ground where the race ends, and it starts for EVERYONE at once.</div>
+      <div class="mp-note">Гонка: «Финиш на карте» — кликните по земле, где гонка закончится, и она стартует у ВСЕХ. · Race: «Pick the finish», starts for EVERYONE.</div>
       <hr class="mp-hr">
-      <div class="mp-flex"><input id="mpmsg" class="mp-input grow" placeholder="Сообщение · Message" maxlength="300"><button id="mpsend" class="mp-btn">➤</button></div>
-      <div id="mpchat" class="mp-chat">${S.chat.map((c) => `<div><b>${htmlEsc(c.name)}:</b> ${htmlEsc(c.text)}</div>`).join('')}</div>`;
+      <div class="mp-flex" style="gap:6px">${gameBtns}<button id="mpstopgame" class="mp-btn ghost small" ${isHost && S.game ? '' : 'disabled'}>Стоп · Stop</button></div>
+      <div class="mp-note">🎮 Салки (осаль игрока) · Прятки · Монеты (собирай) · Хвост (держись в 45 м от ведущего). Судит сервер. Чат — кнопка «Чат».</div>`;
   }
 
   let peerStatusTick = 0;
@@ -638,7 +1005,6 @@ export async function installMultiplayer(ctx, { player, params }) {
     body.innerHTML = panelTemplate();
     wirePanel();
     if (focus) { const el = body.querySelector('#' + focus); if (el) try { el.focus(); } catch (e) {} }
-    const chat = body.querySelector('#mpchat'); if (chat) chat.scrollTop = chat.scrollHeight;
   }
 
   function wirePanel() {
@@ -646,7 +1012,8 @@ export async function installMultiplayer(ctx, { player, params }) {
     const on = (id, ev, fn) => { const el = body.querySelector('#' + id); if (el) el.addEventListener(ev, fn); };
     if (!S.joined) {
       on('mpname', 'input', (e) => { S.name = e.target.value.slice(0, 24); try { localStorage.setItem('piter.mp.name', S.name); } catch (err) {} });
-      on('mpcreate', 'click', () => { S.code = null; S.name = readName(); connect(); });
+      on('mpcap', 'change', (e) => { S.cap = Math.max(2, Math.min(50, Number(e.target.value) || 50)); });
+      on('mpcreate', 'click', () => { S.code = null; S.name = readName(); S.cap = readCap(); connect(); });
       on('mpjoin', 'click', () => { const c = (body.querySelector('#mpcode').value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length < 3) { setStatus('Код из 3+ символов · A code of 3+ characters'); return; } S.code = c; S.name = readName(); connect(); });
       on('mpcode', 'keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const el = body.querySelector('#mpjoin'); el && el.click(); } });
       if (S.connecting) setStatus('Подключение… · Connecting…');
@@ -674,10 +1041,17 @@ export async function installMultiplayer(ctx, { player, params }) {
         }
         S.panelHandle && S.panelHandle.close();
       });
-      on('mpsend', 'click', sendChat);
-      on('mpmsg', 'keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendChat(); } });
+      on('mpstopgame', 'click', () => { try { S.ws && S.ws.send(JSON.stringify({ t: 'game', sub: 'stop' })); } catch (e) {} });
+      for (const b of body.querySelectorAll('[data-game]')) {
+        b.addEventListener('click', () => {
+          const kind = b.getAttribute('data-game');
+          try { S.ws && S.ws.send(JSON.stringify({ t: 'game', sub: 'start', kind })); } catch (e) {}
+          S.panelHandle && S.panelHandle.close();
+        });
+      }
     }
     function readName() { const el = body.querySelector('#mpname'); return el ? el.value.slice(0, 24) : (S.name || S.guestName); }
+    function readCap() { const el = body.querySelector('#mpcap'); return el ? Math.max(2, Math.min(50, Number(el.value) || 50)) : (S.cap || 50); }
     function applyName() {        // an in-room rename: saved, sent to the server, everyone's tags and lists follow
       const el = body.querySelector('#mprename'); if (!el) return;
       const v = el.value.slice(0, 24).trim();
@@ -689,12 +1063,6 @@ export async function installMultiplayer(ctx, { player, params }) {
       refreshPanel();
     }
     function setStatus(t) { const el = body.querySelector('#mpstatus'); if (el) el.textContent = t; }
-    function sendChat() {
-      const el = body.querySelector('#mpmsg'); if (!el) return;
-      const text = el.value.trim().slice(0, 300); if (!text) return;
-      el.value = '';
-      try { S.ws && S.ws.send(JSON.stringify({ t: 'chat', text })); } catch (e) {}
-    }
   }
 
   function openPanel() {
@@ -709,19 +1077,12 @@ export async function installMultiplayer(ctx, { player, params }) {
 
   // ---------------------------------------------------------------- frame loop
   ctx.onUpdate((dt, t) => {
-    if (S.joined) {
-      const now = performance.now();
-      if (now - S.lastSend > 1000 / SEND_HZ) {
-        S.lastSend = now;
-        const st = collectState();
-        if (st && S.ws && S.ws.readyState === 1) { try { S.ws.send(JSON.stringify(st)); } catch (e) {} }
-      }
-    }
     for (const p of S.peers.values()) {
       p.update(dt, t);
-      if (performance.now() - p.lastSeen > 15000) { p.dispose(); S.peers.delete(p.id); }
+      if (performance.now() - p.lastSeen > PEER_GONE_MS) { p.dispose(); S.peers.delete(p.id); }      // only a really long silence drops a peer (their net is gone), never a background tab
     }
     if (S.race) { raceTick(t); if (++peerStatusTick % 30 === 0) updatePeerStatus(); }
+    if (S.game) { gameTick(dt); syncCoins(); }
   });
 
   function updatePeerStatus() {
@@ -752,9 +1113,10 @@ export async function installMultiplayer(ctx, { player, params }) {
   try { if (sessionStorage.getItem('piter.mp.room') && !auto && !S.code) { /* no auto-rejoin after reload: only invite links */ } } catch (e) {}
 
   window.__mp = {
-    state: S, connect, leave, openPanel,
+    state: S, connect, leave, openPanel, toggleChatWin,
     get peers() { return [...S.peers.values()].map((p) => ({ id: p.id, name: p.name, mode: p.mode, kmh: p.kmh })); },
     routes: () => ROUTES[area] || [],
+    games: () => GAMES.map((g) => ({ ...g, running: !!(S.game && S.game.kind === g.kind) })),
   };
   return window.__mp;
 }
