@@ -186,7 +186,7 @@ wss.on('connection', (ws) => {
         const H = hostId(room);
         if (msg.sub === 'start') {
           if (me.id !== H) { send(ws, { t: 'error', code: 'host', text: 'Гонку запускает создатель комнаты · Only the host can start the race' }); return; }
-          const route = String(msg.route || 'nevsky-sprint').replace(/[^a-z0-9-]/gi/, '');
+          const route = String(msg.route || 'nevsky-sprint').replace(/[^a-z0-9-]/gi, '');
           let cps = null;
           if (Array.isArray(msg.cps)) {          // a client-generated route (a drag, or the host's picked finish): relayed so every client lays the same checkpoints
             cps = msg.cps.filter((c) => Array.isArray(c) && c.length === 2 && Number.isFinite(+c[0]) && Number.isFinite(+c[1])).slice(0, 64).map((c) => [+c[0], +c[1]]);
